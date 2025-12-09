@@ -13,11 +13,16 @@ import {
   Play,
   Cpu,
   Lock,
-  Download
+  Download,
+  Users,
+  Wifi
 } from 'lucide-react';
+
+type ConsultationMode = 'TELEMEDICINE' | 'IN_PERSON';
 
 const App: React.FC = () => {
   const [status, setStatus] = useState<AppStatus>('IDLE');
+  const [mode, setMode] = useState<ConsultationMode>('TELEMEDICINE');
   const [data, setData] = useState<AnamneseResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
@@ -69,42 +74,55 @@ const App: React.FC = () => {
     chunksRef.current = [];
 
     try {
-      // 1. Get Microphone (Doctor)
+      // 1. Get Microphone (Always required for both modes)
       const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRefs.current.push(micStream);
 
-      // 2. Get System Audio (Patient/Telemedicine Tab)
-      // IMPORTANT: User must check "Share tab audio"
-      const displayStream = await navigator.mediaDevices.getDisplayMedia({ 
-        video: true, // Video is required to get audio from tab
-        audio: true 
-      });
-      streamRefs.current.push(displayStream);
+      let displayStream: MediaStream | null = null;
 
-      // Validate system audio presence
-      const audioTracks = displayStream.getAudioTracks();
-      if (audioTracks.length === 0) {
-        throw new Error("Áudio da guia não detectado. Por favor, reinicie e marque a opção 'Compartilhar áudio da guia' no navegador.");
+      // 2. Get System Audio ONLY if Telemedicine
+      if (mode === 'TELEMEDICINE') {
+        // IMPORTANT: User must check "Share tab audio"
+        displayStream = await navigator.mediaDevices.getDisplayMedia({ 
+          video: true, // Video is required to get audio from tab
+          audio: true 
+        });
+        streamRefs.current.push(displayStream);
+
+        // Validate system audio presence
+        const audioTracks = displayStream.getAudioTracks();
+        if (audioTracks.length === 0) {
+          throw new Error("Áudio da guia não detectado. Por favor, reinicie e marque a opção 'Compartilhar áudio da guia' no navegador.");
+        }
       }
 
-      // 3. Audio Mixing Logic
+      // 3. Audio Logic
       const audioCtx = new AudioContext();
       audioContextRef.current = audioCtx;
 
       const micSource = audioCtx.createMediaStreamSource(micStream);
-      const sysSource = audioCtx.createMediaStreamSource(displayStream);
       
       const destination = audioCtx.createMediaStreamDestination();
       const analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 256;
 
-      // Connect sources to destination (for recording)
+      // Connect Mic
       micSource.connect(destination);
-      sysSource.connect(destination);
-
-      // Connect sources to analyser (for visualization)
       micSource.connect(analyserNode);
-      sysSource.connect(analyserNode);
+
+      // Connect System Audio if Telemedicine
+      if (mode === 'TELEMEDICINE' && displayStream) {
+        const sysSource = audioCtx.createMediaStreamSource(displayStream);
+        sysSource.connect(destination);
+        sysSource.connect(analyserNode);
+
+        // Handle user stopping stream via browser UI (only relevant for display capture)
+        displayStream.getVideoTracks()[0].onended = () => {
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+              handleStopCapture();
+          }
+        };
+      }
       
       setAnalyser(analyserNode);
 
@@ -117,13 +135,6 @@ const App: React.FC = () => {
       };
 
       recorder.onstop = handleProcessing;
-
-      // Handle user stopping stream via browser UI
-      displayStream.getVideoTracks()[0].onended = () => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-            handleStopCapture();
-        }
-      };
 
       recorder.start(1000); // Collect chunks every second
       setStatus('RECORDING');
@@ -201,7 +212,7 @@ const App: React.FC = () => {
               <span>Criptografia Ponta-a-Ponta</span>
             </div>
             <div className="hidden sm:flex items-center gap-1 bg-medical-50 px-2 py-1 rounded text-medical-600 font-medium">
-              SaaS Biomarcador Digital v1.0
+              SaaS Biomarcador Digital v1.1
             </div>
           </div>
         </div>
@@ -214,81 +225,125 @@ const App: React.FC = () => {
           <div className="p-6 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <Monitor size={20} />
-              Painel de Captura
+              Painel de Sessão
             </h2>
             <p className="text-slate-400 text-sm mt-1">
-              O sistema utiliza a API <code>getDisplayMedia</code> para criar um túnel seguro entre a teleconsulta e a IA.
+              Configure o tipo de atendimento para calibrar a captura de áudio.
             </p>
           </div>
           
-          <div className="p-6 flex flex-col md:flex-row items-center gap-8">
-            <div className="flex-1 w-full space-y-4">
-               {/* Instructions */}
-               {status === 'IDLE' && (
-                  <div className="bg-yellow-50 border border-yellow-100 rounded-lg p-4 text-sm text-yellow-800">
-                    <p className="font-bold flex items-center gap-2 mb-1">
-                      <AlertTriangle size={16} />
-                      Atenção Obrigatória:
-                    </p>
-                    <ol className="list-decimal list-inside space-y-1 ml-1">
-                      <li>Ao clicar em "Iniciar", uma janela do navegador abrirá.</li>
-                      <li>Selecione a aba onde está ocorrendo a consulta (ex: Hapvida).</li>
-                      <li><strong>É CRUCIAL marcar a caixa "Compartilhar áudio da guia"</strong>.</li>
-                    </ol>
-                  </div>
-               )}
-
-               {status === 'RECORDING' && (
-                 <div className="space-y-2">
-                   <div className="flex justify-between items-end">
-                     <span className="text-sm font-medium text-medical-600 animate-pulse flex items-center gap-2">
-                       <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                       Capturando Streams...
-                     </span>
-                     <span className="font-mono text-2xl font-bold tracking-wider">{formatTime(elapsedTime)}</span>
-                   </div>
-                   <AudioVisualizer analyser={analyser} isRecording={true} />
-                   <p className="text-xs text-center text-slate-400">Mixagem de Áudio: Microfone (L) + Sistema (R) Ativa</p>
-                 </div>
-               )}
-               
-               {status === 'PROCESSING' && (
-                 <div className="flex flex-col items-center justify-center py-4 space-y-3">
-                    <div className="w-10 h-10 border-4 border-medical-200 border-t-medical-600 rounded-full animate-spin"></div>
-                    <p className="text-medical-600 font-medium animate-pulse">Processando Biomarcadores com Gemini 2.5...</p>
-                 </div>
-               )}
-
-               {status === 'ERROR' && (
-                 <div className="bg-red-50 text-red-700 p-4 rounded-lg flex items-center gap-3">
-                   <AlertTriangle size={24} />
-                   <div>
-                     <p className="font-bold">Erro no Processamento</p>
-                     <p className="text-sm">{error}</p>
-                   </div>
-                 </div>
-               )}
-            </div>
-
-            <div className="flex flex-col gap-3 w-full md:w-auto min-w-[200px]">
-              {status === 'IDLE' || status === 'COMPLETED' || status === 'ERROR' ? (
-                <button 
-                  onClick={handleStartCapture}
-                  className="flex items-center justify-center gap-2 bg-medical-600 hover:bg-medical-700 text-white px-6 py-4 rounded-lg font-bold shadow transition-all hover:scale-105"
+          <div className="p-6 flex flex-col gap-6">
+            
+            {/* Mode Selection */}
+            {status === 'IDLE' && (
+              <div className="bg-slate-50 p-1 rounded-lg flex gap-1 border border-slate-200">
+                <button
+                  onClick={() => setMode('TELEMEDICINE')}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-md text-sm font-medium transition-all ${
+                    mode === 'TELEMEDICINE' 
+                      ? 'bg-white text-medical-600 shadow-sm border border-slate-200' 
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
                 >
-                  <Play size={20} fill="currentColor" />
-                  Iniciar Sessão
+                  <Wifi size={18} />
+                  Telemedicina (Navegador)
                 </button>
-              ) : (
-                <button 
-                  onClick={handleStopCapture}
-                  disabled={status === 'PROCESSING'}
-                  className="flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white px-6 py-4 rounded-lg font-bold shadow transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                <button
+                  onClick={() => setMode('IN_PERSON')}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-md text-sm font-medium transition-all ${
+                    mode === 'IN_PERSON' 
+                      ? 'bg-white text-medical-600 shadow-sm border border-slate-200' 
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
                 >
-                  <StopCircle size={20} />
-                  Finalizar & Analisar
+                  <Users size={18} />
+                  Consulta Presencial
                 </button>
-              )}
+              </div>
+            )}
+
+            <div className="flex flex-col md:flex-row items-center gap-8">
+              <div className="flex-1 w-full space-y-4">
+                 {/* Instructions based on mode */}
+                 {status === 'IDLE' && (
+                    <div className={`border rounded-lg p-4 text-sm ${
+                      mode === 'TELEMEDICINE' 
+                        ? 'bg-yellow-50 border-yellow-100 text-yellow-800'
+                        : 'bg-blue-50 border-blue-100 text-blue-800'
+                    }`}>
+                      <p className="font-bold flex items-center gap-2 mb-1">
+                        {mode === 'TELEMEDICINE' ? <AlertTriangle size={16} /> : <CheckCircle size={16} />}
+                        {mode === 'TELEMEDICINE' ? 'Instruções para Telemedicina:' : 'Instruções Presenciais:'}
+                      </p>
+                      {mode === 'TELEMEDICINE' ? (
+                        <ol className="list-decimal list-inside space-y-1 ml-1">
+                          <li>Ao clicar em "Iniciar", selecione a aba da videochamada (ex: Hapvida).</li>
+                          <li><strong>É OBRIGATÓRIO marcar "Compartilhar áudio da guia"</strong>.</li>
+                        </ol>
+                      ) : (
+                        <p className="ml-1">
+                          O sistema capturará apenas o <strong>microfone</strong> do ambiente. Não será necessário compartilhar tela ou abas do navegador.
+                        </p>
+                      )}
+                    </div>
+                 )}
+
+                 {status === 'RECORDING' && (
+                   <div className="space-y-2">
+                     <div className="flex justify-between items-end">
+                       <span className="text-sm font-medium text-medical-600 animate-pulse flex items-center gap-2">
+                         <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                         {mode === 'TELEMEDICINE' ? 'Capturando Áudio Misto' : 'Capturando Microfone'}
+                       </span>
+                       <span className="font-mono text-2xl font-bold tracking-wider">{formatTime(elapsedTime)}</span>
+                     </div>
+                     <AudioVisualizer analyser={analyser} isRecording={true} />
+                     <p className="text-xs text-center text-slate-400">
+                       {mode === 'TELEMEDICINE' 
+                         ? 'Mixagem Ativa: Microfone (L) + Sistema (R)' 
+                         : 'Captação Ativa: Microfone Ambiental'}
+                     </p>
+                   </div>
+                 )}
+                 
+                 {status === 'PROCESSING' && (
+                   <div className="flex flex-col items-center justify-center py-4 space-y-3">
+                      <div className="w-10 h-10 border-4 border-medical-200 border-t-medical-600 rounded-full animate-spin"></div>
+                      <p className="text-medical-600 font-medium animate-pulse">Processando Biomarcadores com Gemini 2.5...</p>
+                   </div>
+                 )}
+
+                 {status === 'ERROR' && (
+                   <div className="bg-red-50 text-red-700 p-4 rounded-lg flex items-center gap-3">
+                     <AlertTriangle size={24} />
+                     <div>
+                       <p className="font-bold">Erro no Processamento</p>
+                       <p className="text-sm">{error}</p>
+                     </div>
+                   </div>
+                 )}
+              </div>
+
+              <div className="flex flex-col gap-3 w-full md:w-auto min-w-[200px]">
+                {status === 'IDLE' || status === 'COMPLETED' || status === 'ERROR' ? (
+                  <button 
+                    onClick={handleStartCapture}
+                    className="flex items-center justify-center gap-2 bg-medical-600 hover:bg-medical-700 text-white px-6 py-4 rounded-lg font-bold shadow transition-all hover:scale-105"
+                  >
+                    <Play size={20} fill="currentColor" />
+                    Iniciar {mode === 'IN_PERSON' ? 'Consulta' : 'Sessão'}
+                  </button>
+                ) : (
+                  <button 
+                    onClick={handleStopCapture}
+                    disabled={status === 'PROCESSING'}
+                    className="flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white px-6 py-4 rounded-lg font-bold shadow transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <StopCircle size={20} />
+                    Finalizar & Analisar
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </section>
