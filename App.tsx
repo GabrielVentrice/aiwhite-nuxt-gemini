@@ -547,7 +547,7 @@ Conduta: ${a.conduta_terapeutica}`;
         <div className="flex-1 flex flex-col items-center justify-center p-6 z-10 animate-fade-in">
            
            {/* HEADER */}
-           <h1 className="text-4xl md:text-5xl font-bold text-slate-800 mb-8 text-center tracking-tight">Seja bem vindo a Psiquê</h1>
+           <h1 className="text-4xl md:text-5xl font-bold text-slate-800 mb-8 text-center tracking-tight">Seja bem-vindo à Psiquê</h1>
            
            {/* MODE SELECTOR */}
            <div className="flex bg-slate-200/50 p-1.5 rounded-full mb-12 shadow-inner">
