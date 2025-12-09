@@ -53,7 +53,9 @@ import {
   Star,
   PenTool,
   MessageSquare,
-  Rocket
+  Rocket,
+  PlusCircle,
+  ArrowRight
 } from 'lucide-react';
 
 // --- MOCK FIREBASE CONFIG FOR DEMO (Para funcionar sem chaves reais neste ambiente) ---
@@ -76,6 +78,7 @@ const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  const [patientNotes, setPatientNotes] = useState("");
 
   // Copilot State
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
@@ -211,9 +214,12 @@ const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }
       }
 
       const mimeType = 'video/webm; codecs=vp8,opus';
-      const recorder = new MediaRecorder(combinedStream, { 
-        mimeType: MediaRecorder.isTypeSupported(mimeType) ? mimeType : 'video/webm' 
-      });
+      const options = { 
+        mimeType: MediaRecorder.isTypeSupported(mimeType) ? mimeType : 'video/webm',
+        videoBitsPerSecond: 150000 
+      };
+      
+      const recorder = new MediaRecorder(combinedStream, options);
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
@@ -224,8 +230,17 @@ const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }
       setStatus('RECORDING');
       startTimer();
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Falha ao iniciar captura.");
+      console.error("Capture error:", err);
+      
+      let msg = err.message || "Falha ao iniciar captura.";
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || msg.includes("Permission denied")) {
+        msg = "Acesso negado. É necessário permitir o uso do microfone e selecionar a tela/aba para compartilhamento.";
+      } else if (err.name === 'NotFoundError') {
+        msg = "Dispositivo (microfone/câmera) não encontrado.";
+      }
+
+      setError(msg);
       stopTracks();
     }
   };
@@ -256,17 +271,20 @@ const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }
     try {
       const blob = new Blob(chunksRef.current, { type: 'video/webm' });
       const base64Video = await blobToBase64(blob);
+      
+      // Inject user notes into system prompt if needed, or just context
+      // For now, we rely on the video/audio
       const result = await generateMedicalReport(base64Video);
       setData(result);
       setStatus('COMPLETED');
       
       if (copilotSessionRef.current) {
-        const contextMsg = `CONTEXTO ATUAL: Queixa: ${result.anamnese_estruturada.queixa_principal}. HD: ${result.diagnosticos_sugeridos.map(d => d.hipotese).join(', ')}.`;
+        const contextMsg = `CONTEXTO ATUAL: Paciente Notas: ${patientNotes}. Queixa: ${result.anamnese_estruturada.queixa_principal}. HD: ${result.diagnosticos_sugeridos.map(d => d.hipotese).join(', ')}.`;
         copilotSessionRef.current.sendMessage({ message: contextMsg });
       }
     } catch (err: any) {
       console.error(err);
-      setError("Erro ao processar com a IA.");
+      setError("Erro ao processar com a IA. O vídeo pode estar muito longo ou a conexão instável.");
       setStatus('ERROR');
     }
   };
@@ -329,102 +347,34 @@ Conduta: ${a.conduta_terapeutica}`;
   );
 
   return (
-    <div className="bg-slate-50 text-slate-900 w-full rounded-2xl overflow-hidden h-full flex flex-col">
-      <div className={`p-6 flex flex-col gap-6 flex-1 overflow-y-auto ${isCopilotOpen ? 'mr-[400px]' : ''}`}>
-        
-        {/* CONTROLS SECTION */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden print:hidden shrink-0">
-          <div className="p-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex justify-between items-center">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Monitor size={20} />
-              Sessão Ativa
-            </h2>
-            <button onClick={onEndSession} className="text-xs bg-red-500 hover:bg-red-600 px-3 py-1 rounded-full text-white font-bold transition-colors">
-              Encerrar Sessão
-            </button>
-          </div>
-          
-          <div className="p-6 flex flex-col gap-6">
-            {status === 'IDLE' && (
-              <div className="bg-slate-50 p-1 rounded-lg flex gap-1 border border-slate-200">
-                <button onClick={() => setMode('TELEMEDICINE')} className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-md text-sm font-medium transition-all ${mode === 'TELEMEDICINE' ? 'bg-white text-medical-600 shadow-sm' : 'text-slate-500'}`}>
-                  <Wifi size={18} /> Telemedicina
-                </button>
-                <button onClick={() => setMode('IN_PERSON')} className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-md text-sm font-medium transition-all ${mode === 'IN_PERSON' ? 'bg-white text-medical-600 shadow-sm' : 'text-slate-500'}`}>
-                  <Users size={18} /> Presencial
-                </button>
-              </div>
-            )}
-
-            <div className="flex flex-col md:flex-row items-start gap-8">
-              <div className="flex-1 w-full space-y-4">
-                 {status === 'IDLE' && (
-                    <div className={`border rounded-lg p-4 text-sm ${mode === 'TELEMEDICINE' ? 'bg-yellow-50 border-yellow-100 text-yellow-800' : 'bg-blue-50 border-blue-100 text-blue-800'}`}>
-                      <p className="font-bold flex items-center gap-2 mb-1">
-                        {mode === 'TELEMEDICINE' ? <AlertTriangle size={16} /> : <CheckCircle size={16} />}
-                        Instruções:
-                      </p>
-                      {mode === 'TELEMEDICINE' ? (
-                        <p>Selecione a aba da videochamada e <strong>MARQUE "Compartilhar áudio da guia"</strong>.</p>
-                      ) : (
-                        <p>O sistema usará Webcam e Microfone para captar sinais do ambiente.</p>
-                      )}
-                    </div>
-                 )}
-
-                 {status === 'RECORDING' && (
-                   <div className="space-y-4">
-                     <div className="flex justify-between items-end">
-                       <span className="text-sm font-medium text-medical-600 animate-pulse flex items-center gap-2">
-                         <span className="w-2 h-2 rounded-full bg-red-500"></span> Gravando
-                       </span>
-                       <span className="font-mono text-2xl font-bold tracking-wider">{formatTime(elapsedTime)}</span>
-                     </div>
-                     <div className="relative aspect-video bg-black rounded-lg overflow-hidden border border-slate-300 shadow-inner group">
-                        <video ref={videoPreviewRef} autoPlay muted className="w-full h-full object-cover" />
-                     </div>
-                     <AudioVisualizer analyser={analyser} isRecording={true} />
-                   </div>
-                 )}
-                 
-                 {status === 'PROCESSING' && (
-                   <div className="flex flex-col items-center justify-center py-8 space-y-4">
-                      <div className="w-12 h-12 border-4 border-medical-200 border-t-medical-600 rounded-full animate-spin"></div>
-                      <div className="text-center">
-                        <p className="text-medical-600 font-bold text-lg animate-pulse">Gerando Prontuário Estruturado...</p>
-                        <p className="text-slate-500 text-sm mt-1">Sintetizando QP, HDA e EEM</p>
-                      </div>
-                   </div>
-                 )}
-
-                 {status === 'ERROR' && (
-                   <div className="bg-red-50 text-red-700 p-4 rounded-lg flex items-center gap-3">
-                     <AlertTriangle size={24} />
-                     <p>{error}</p>
-                   </div>
-                 )}
-              </div>
-
-              <div className="flex flex-col gap-3 w-full md:w-auto min-w-[200px]">
-                {status === 'IDLE' || status === 'COMPLETED' || status === 'ERROR' ? (
-                  <button onClick={handleStartCapture} className="flex items-center justify-center gap-2 bg-medical-600 hover:bg-medical-700 text-white px-6 py-4 rounded-lg font-bold shadow transition-all hover:scale-105">
-                    <Video size={20} /> Iniciar
-                  </button>
-                ) : (
-                  <button onClick={handleStopCapture} disabled={status === 'PROCESSING'} className="flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white px-6 py-4 rounded-lg font-bold shadow transition-all hover:scale-105 disabled:opacity-50">
-                    <StopCircle size={20} /> Finalizar
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+    <div className="bg-slate-50 text-slate-900 w-full rounded-2xl overflow-hidden h-full flex flex-col relative">
+      
+      {/* BACKGROUND ELEMENTS */}
+      {status === 'RECORDING' && (
+        <div className="absolute inset-0 pointer-events-none z-0 flex items-center justify-center overflow-hidden">
+           <div className="w-[500px] h-[500px] bg-red-100/50 rounded-full animate-ping opacity-20"></div>
+           <div className="absolute w-[700px] h-[700px] bg-purple-100/30 rounded-full animate-pulse delay-75"></div>
         </div>
+      )}
 
-        {data && status === 'COMPLETED' && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            
-            {/* 1. SÍNTESE MULTIMODAL */}
-            <div className="bg-white rounded-lg border border-purple-200 shadow-sm overflow-hidden print:hidden">
+      {/* RESULT VIEW (OVERLAYS MINIMALIST VIEW WHEN DONE) */}
+      {data && status === 'COMPLETED' ? (
+          <div className="flex-1 overflow-y-auto p-8 animate-in fade-in slide-in-from-bottom-4 duration-700 z-10">
+             
+             {/* HEADER DO RESULTADO */}
+             <div className="flex justify-between items-center mb-6">
+                <button onClick={() => { setStatus('IDLE'); setData(null); }} className="text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                   <ArrowRight className="rotate-180" size={20} /> Nova Consulta
+                </button>
+                <div className="flex gap-2">
+                   <button onClick={() => copyToClipboard(getFullMedicalRecordText())} className="bg-medical-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 hover:bg-medical-700">
+                      <FileText size={18} /> Copiar Prontuário
+                   </button>
+                </div>
+             </div>
+
+             {/* 1. SÍNTESE MULTIMODAL */}
+             <div className="bg-white rounded-lg border border-purple-200 shadow-sm overflow-hidden print:hidden mb-6">
               <button onClick={() => toggleSection('sintese')} className={`w-full flex items-center justify-between p-4 transition-colors ${expandedSections['sintese'] ? 'bg-purple-50' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-3">
                   <div className="bg-purple-600 text-white p-2 rounded-lg"><Cpu size={20} /></div>
@@ -453,7 +403,7 @@ Conduta: ${a.conduta_terapeutica}`;
             </div>
 
             {/* 2. INSIGHT CLÍNICO */}
-            <div className="bg-white rounded-lg border border-indigo-200 shadow-sm overflow-hidden print:hidden">
+            <div className="bg-white rounded-lg border border-indigo-200 shadow-sm overflow-hidden print:hidden mb-6">
               <button onClick={() => toggleSection('insight')} className={`w-full flex items-center justify-between p-4 transition-colors ${expandedSections['insight'] ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-3">
                   <div className="bg-indigo-600 text-white p-2 rounded-lg"><Lightbulb size={20} /></div>
@@ -469,7 +419,7 @@ Conduta: ${a.conduta_terapeutica}`;
             </div>
 
             {/* 3. BIOMETRIA VOCAL */}
-            <div className="bg-white rounded-lg border border-sky-200 shadow-sm overflow-hidden print:hidden">
+            <div className="bg-white rounded-lg border border-sky-200 shadow-sm overflow-hidden print:hidden mb-6">
               <button onClick={() => toggleSection('biometria')} className={`w-full flex items-center justify-between p-4 transition-colors ${expandedSections['biometria'] ? 'bg-sky-50' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-3">
                   <div className="bg-sky-600 text-white p-2 rounded-lg"><Waves size={20} /></div>
@@ -490,7 +440,7 @@ Conduta: ${a.conduta_terapeutica}`;
             </div>
 
             {/* 4. SINAIS DE ALERTA */}
-            <div className="bg-white rounded-lg border border-red-200 shadow-sm overflow-hidden print:hidden">
+            <div className="bg-white rounded-lg border border-red-200 shadow-sm overflow-hidden print:hidden mb-6">
               <button onClick={() => toggleSection('alertas')} className={`w-full flex items-center justify-between p-4 transition-colors ${expandedSections['alertas'] ? 'bg-red-50' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-3">
                   <div className="bg-red-600 text-white p-2 rounded-lg"><AlertTriangle size={20} /></div>
@@ -516,7 +466,7 @@ Conduta: ${a.conduta_terapeutica}`;
             </div>
 
             {/* 5. HIPÓTESES DIAGNÓSTICAS */}
-            <div className="bg-white rounded-lg border border-emerald-200 shadow-sm overflow-hidden print:hidden">
+            <div className="bg-white rounded-lg border border-emerald-200 shadow-sm overflow-hidden print:hidden mb-6">
               <button onClick={() => toggleSection('diagnosticos')} className={`w-full flex items-center justify-between p-4 transition-colors ${expandedSections['diagnosticos'] ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-3">
                   <div className="bg-emerald-600 text-white p-2 rounded-lg"><Stethoscope size={20} /></div>
@@ -549,9 +499,6 @@ Conduta: ${a.conduta_terapeutica}`;
                     <span className="flex items-center gap-1"><Clock size={14}/> {data.sessao.data_hora}</span>
                   </div>
                 </div>
-                <button onClick={() => copyToClipboard(getFullMedicalRecordText())} className="ml-auto text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center gap-2">
-                  <FileText size={16} /> Copiar Texto
-                </button>
               </div>
 
               {/* MEDICAL RECORD CONTENT - STRICT ORDER */}
@@ -595,9 +542,112 @@ Conduta: ${a.conduta_terapeutica}`;
               </div>
             </div>
           </div>
-        )}
-      </div>
+      ) : (
+        /* MINIMALIST (ZEN) INTERFACE */
+        <div className="flex-1 flex flex-col items-center justify-center p-6 z-10 animate-fade-in">
+           
+           {/* HEADER */}
+           <h1 className="text-4xl md:text-5xl font-bold text-slate-800 mb-8 text-center tracking-tight">Seja bem vindo a Psiquê</h1>
+           
+           {/* MODE SELECTOR */}
+           <div className="flex bg-slate-200/50 p-1.5 rounded-full mb-12 shadow-inner">
+             <button 
+               onClick={() => setMode('TELEMEDICINE')} 
+               disabled={status !== 'IDLE'}
+               className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${mode === 'TELEMEDICINE' ? 'bg-white shadow text-purple-600' : 'text-slate-500 hover:text-slate-700'}`}
+             >
+               Teleatendimento
+             </button>
+             <button 
+                onClick={() => setMode('IN_PERSON')}
+                disabled={status !== 'IDLE'}
+                className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${mode === 'IN_PERSON' ? 'bg-white shadow text-purple-600' : 'text-slate-500 hover:text-slate-700'}`}
+             >
+               Presencial
+             </button>
+           </div>
 
+           {/* MAIN CIRCLE BUTTON */}
+           <div className="relative mb-12 group">
+              {/* Ripple Effect Rings when Recording */}
+              {status === 'RECORDING' && (
+                <>
+                  <div className="absolute inset-0 rounded-full border-4 border-red-500/30 animate-ping" style={{ animationDuration: '2s' }}></div>
+                  <div className="absolute inset-0 rounded-full border-2 border-red-500/20 animate-ping" style={{ animationDuration: '3s', animationDelay: '0.5s' }}></div>
+                </>
+              )}
+              
+              <button 
+                onClick={status === 'IDLE' ? handleStartCapture : (status === 'RECORDING' ? handleStopCapture : undefined)}
+                disabled={status === 'PROCESSING' || status === 'ERROR'}
+                className={`
+                   w-64 h-64 rounded-full flex flex-col items-center justify-center transition-all duration-500 shadow-2xl relative z-10
+                   ${status === 'IDLE' ? 'bg-gradient-to-br from-cyan-500 to-purple-600 hover:scale-105 hover:shadow-purple-500/40' : ''}
+                   ${status === 'RECORDING' ? 'bg-gradient-to-br from-red-500 to-red-600 scale-110 shadow-red-500/50' : ''}
+                   ${status === 'PROCESSING' ? 'bg-slate-100 border-4 border-purple-500/20 cursor-wait' : ''}
+                   ${status === 'ERROR' ? 'bg-red-100 border-4 border-red-500' : ''}
+                `}
+              >
+                 {status === 'IDLE' && (
+                    <>
+                      <Mic size={48} className="text-white mb-2" />
+                      <span className="text-white text-lg font-bold">Iniciar Consulta</span>
+                    </>
+                 )}
+
+                 {status === 'RECORDING' && (
+                    <>
+                      <div className="flex gap-1 mb-3 h-8 items-end">
+                         <div className="w-1.5 bg-white rounded-full animate-pulse h-4" style={{ animationDuration: '0.6s' }}></div>
+                         <div className="w-1.5 bg-white rounded-full animate-pulse h-8" style={{ animationDuration: '0.8s' }}></div>
+                         <div className="w-1.5 bg-white rounded-full animate-pulse h-5" style={{ animationDuration: '0.5s' }}></div>
+                         <div className="w-1.5 bg-white rounded-full animate-pulse h-7" style={{ animationDuration: '0.7s' }}></div>
+                      </div>
+                      <span className="text-white text-lg font-bold">Finalizar Consulta</span>
+                      <span className="text-white/80 text-sm font-mono mt-2">{formatTime(elapsedTime)}</span>
+                    </>
+                 )}
+
+                 {status === 'PROCESSING' && (
+                    <div className="flex flex-col items-center">
+                       <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                       <span className="text-purple-600 font-bold animate-pulse">Processando...</span>
+                    </div>
+                 )}
+
+                 {status === 'ERROR' && (
+                    <div className="flex flex-col items-center px-4 text-center">
+                       <AlertTriangle className="text-red-500 mb-2" size={32} />
+                       <span className="text-red-600 text-sm font-bold">{error?.slice(0, 50)}...</span>
+                       <span className="text-red-500 text-xs mt-2 underline" onClick={() => setStatus('IDLE')}>Tentar Novamente</span>
+                    </div>
+                 )}
+              </button>
+           </div>
+
+           {/* PATIENT NOTES AREA */}
+           <div className="w-full max-w-md">
+             <div className="relative">
+                <textarea 
+                  value={patientNotes}
+                  onChange={(e) => setPatientNotes(e.target.value)}
+                  disabled={status !== 'IDLE'}
+                  placeholder="Informações adicionais do paciente (Opcional)..." 
+                  className="w-full bg-white/50 border border-slate-200 rounded-xl px-4 py-3 text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:bg-white transition-all resize-none h-24 shadow-sm placeholder:text-slate-400"
+                />
+                <div className="absolute bottom-3 right-3 text-slate-300 pointer-events-none">
+                   <PenTool size={14} />
+                </div>
+             </div>
+           </div>
+
+           {/* HIDDEN VIDEO PREVIEW (REQUIRED FOR CAPTURE) */}
+           <video ref={videoPreviewRef} autoPlay muted className="hidden" />
+
+        </div>
+      )}
+
+      {/* CHAT COPILOT OVERLAY (Keep existing logic but hidden initially) */}
       <button onClick={() => setIsCopilotOpen(true)} className={`fixed bottom-6 right-6 p-4 rounded-full shadow-2xl z-50 transition-all hover:scale-110 flex items-center gap-2 print:hidden ${isCopilotOpen ? 'opacity-0 pointer-events-none' : 'bg-medical-600 text-white'}`}>
         <Bot size={28} />
       </button>
@@ -834,17 +884,13 @@ const Dashboard = ({ user, onLogout }: any) => {
               <LayoutDashboard className="w-5 h-5" />
               <span className="hidden lg:block font-medium">Consultório</span>
             </button>
-            <button className="flex items-center gap-3 w-full px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-              <Users className="w-5 h-5" />
-              <span className="hidden lg:block font-medium">Pacientes</span>
-            </button>
-            <button className="flex items-center gap-3 w-full px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-              <History className="w-5 h-5" />
-              <span className="hidden lg:block font-medium">Histórico</span>
-            </button>
-            <button className="flex items-center gap-3 w-full px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-              <Settings className="w-5 h-5" />
-              <span className="hidden lg:block font-medium">Configurações</span>
+            {/* Botão Nova Consulta - Reseta a Sessão */}
+            <button 
+              onClick={() => setActiveSession(false)}
+              className="flex items-center gap-3 w-full px-4 py-3 bg-cyan-500/10 text-cyan-400 rounded-lg border border-cyan-500/20 hover:bg-cyan-500/20 transition-all"
+            >
+              <PlusCircle className="w-5 h-5" />
+              <span className="hidden lg:block font-bold">Nova Consulta</span>
             </button>
           </nav>
         </div>
@@ -873,11 +919,11 @@ const Dashboard = ({ user, onLogout }: any) => {
           <button onClick={onLogout}><LogOut className="w-5 h-5 text-slate-400" /></button>
         </header>
 
-        <div className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+        <div className="flex-1 p-6 flex flex-col overflow-hidden">
           
-          <div className="lg:col-span-2 flex flex-col gap-4">
+          <div className="flex-1 flex flex-col gap-4 h-full">
              {/* Área de Vídeo / Sessão */}
-             <div className="flex-1 bg-black rounded-2xl relative overflow-hidden border border-slate-800 shadow-2xl group flex flex-col">
+             <div className="flex-1 bg-black rounded-2xl relative overflow-hidden border border-slate-800 shadow-2xl group flex flex-col h-full">
                 {!activeSession ? (
                   <div className="absolute inset-0 flex items-center justify-center bg-slate-900">
                     <div className="text-center">
@@ -897,25 +943,6 @@ const Dashboard = ({ user, onLogout }: any) => {
                     <MedicalSession onEndSession={() => setActiveSession(false)} />
                   </div>
                 )}
-             </div>
-          </div>
-
-          <div className="bg-slate-900/80 rounded-2xl border border-slate-800 flex flex-col overflow-hidden backdrop-blur-xl">
-             <div className="p-4 border-b border-slate-800 bg-slate-900 flex justify-between items-center">
-               <div className="flex items-center gap-2">
-                 <Sparkles className="w-4 h-4 text-purple-400" />
-                 <h3 className="font-bold text-white text-sm">Psiquê Insight</h3>
-               </div>
-               <div className="flex items-center gap-1 text-[10px] text-slate-500 border border-slate-700 rounded px-1.5 bg-slate-800">
-                 <ShieldCheck className="w-3 h-3" /> Privado
-               </div>
-             </div>
-             
-             <div className="flex-1 p-4 space-y-4 overflow-y-auto bg-slate-950">
-               <div className="h-full flex flex-col items-center justify-center text-slate-600 opacity-50">
-                  <Brain className="w-12 h-12 mb-2" />
-                  <p className="text-sm text-center">Os insights multimodais e transcrições aparecerão no prontuário após o término da gravação na tela principal.</p>
-               </div>
              </div>
           </div>
 
@@ -1014,60 +1041,118 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
         </div>
       </section>
 
-      {/* --- SEÇÃO: O ECOSSISTEMA PSIQUÊ --- */}
-      <section id="ecosystem" className="py-24 px-6 relative z-10 border-t border-white/5">
+      {/* --- SEÇÃO: O ECOSSISTEMA PSIQUÊ (VISUAL FLOWCHARTS) --- */}
+      <section id="ecosystem" className="py-24 px-6 relative z-10 border-t border-white/5 bg-slate-900">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Um Ecossistema de Inteligência Clínica</h2>
-            <p className="text-slate-400">Cinco módulos integrados para revolucionar a psiquiatria.</p>
+          <div className="text-center mb-20">
+            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">Ver e ouvir o que a tela esconde.</h2>
+            <p className="text-slate-400 max-w-2xl mx-auto text-lg">
+              A Psiquê AI usa uma arquitetura multimodal que analisa sinais para gerar um rascunho estruturado do Exame do Estado Mental.
+            </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-slate-900/50 p-6 rounded-2xl border border-white/5 hover:border-cyan-500/30 transition-all group">
-              <div className="w-12 h-12 bg-cyan-900/20 rounded-xl flex items-center justify-center mb-4 text-cyan-400 group-hover:scale-110 transition-transform">
-                <Eye className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">Psiquê Vision</h3>
-              <p className="text-slate-400 text-sm">Análise de biomarcadores visuais, expressões e motricidade.</p>
-            </div>
-
-            <div className="bg-slate-900/50 p-6 rounded-2xl border border-white/5 hover:border-purple-500/30 transition-all group">
-              <div className="w-12 h-12 bg-purple-900/20 rounded-xl flex items-center justify-center mb-4 text-purple-400 group-hover:scale-110 transition-transform">
-                <Mic className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">Psiquê Voice</h3>
-              <p className="text-slate-400 text-sm">Detecção de prosódia, latência e padrões vocais.</p>
-            </div>
-
-            <div className="bg-slate-900/50 p-6 rounded-2xl border border-white/5 hover:border-pink-500/30 transition-all group">
-              <div className="w-12 h-12 bg-pink-900/20 rounded-xl flex items-center justify-center mb-4 text-pink-400 group-hover:scale-110 transition-transform">
-                <PenTool className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">Psiquê Scribe</h3>
-              <p className="text-slate-400 text-sm">Transcrição inteligente e documentação automática.</p>
-            </div>
-
-            <div className="md:col-span-1 bg-gradient-to-br from-slate-800 to-slate-900 p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all group shadow-lg">
-              <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-4 text-white group-hover:rotate-90 transition-transform duration-700">
-                <Cpu className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">Psiquê Engineer</h3>
-              <p className="text-slate-300 text-sm">O núcleo de processamento que integra todos os sinais.</p>
-            </div>
-
-            <div className="md:col-span-2 bg-gradient-to-r from-purple-900/40 to-cyan-900/40 p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all group relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-3xl"></div>
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-4 text-yellow-400 shrink-0 group-hover:scale-110 transition-transform">
-                  <Sparkles className="w-6 h-6" />
+          {/* DIAGRAMA 1: ARQUITETURA MULTIMODAL */}
+          <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 mb-32">
+            {/* Inputs Column */}
+            <div className="flex flex-col gap-8 w-full md:w-auto">
+              {/* Video */}
+              <div className="flex items-center gap-4 bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+                <div className="w-12 h-12 flex items-center justify-center bg-slate-700 rounded-lg text-white">
+                  <Video size={24} />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-white mb-2">Psiquê Copilot</h3>
-                  <p className="text-slate-300 text-sm">Seu assistente em tempo real. Sugere insights, cruza dados e alerta para padrões sutis que poderiam passar despercebidos.</p>
+                  <h4 className="text-white font-bold">Vídeo</h4>
+                  <p className="text-slate-400 text-sm">Expressão facial, postura, motricidade.</p>
+                </div>
+              </div>
+              {/* Audio */}
+              <div className="flex items-center gap-4 bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+                <div className="w-12 h-12 flex items-center justify-center bg-slate-700 rounded-lg text-white">
+                  <Waves size={24} />
+                </div>
+                <div>
+                  <h4 className="text-white font-bold">Áudio</h4>
+                  <p className="text-slate-400 text-sm">Tom, ritmo, fluência, prosódia.</p>
+                </div>
+              </div>
+              {/* Text */}
+              <div className="flex items-center gap-4 bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+                <div className="w-12 h-12 flex items-center justify-center bg-slate-700 rounded-lg text-white">
+                  <FileText size={24} />
+                </div>
+                <div>
+                  <h4 className="text-white font-bold">Texto</h4>
+                  <p className="text-slate-400 text-sm">Conteúdo da fala, temas, coerência.</p>
                 </div>
               </div>
             </div>
+
+            {/* Arrows Visual (Hidden on mobile) */}
+            <div className="hidden md:flex flex-col gap-6 justify-center items-center opacity-50">
+               <div className="w-16 h-[2px] bg-gradient-to-r from-slate-600 to-slate-400 rotate-45 transform translate-y-8"></div>
+               <div className="w-24 h-[2px] bg-gradient-to-r from-slate-600 to-slate-400"></div>
+               <div className="w-16 h-[2px] bg-gradient-to-r from-slate-600 to-slate-400 -rotate-45 transform -translate-y-8"></div>
+            </div>
+
+            {/* Central Engine */}
+            <div className="relative">
+               <div className="absolute inset-0 bg-purple-500/20 blur-3xl rounded-full"></div>
+               <div className="w-48 h-48 bg-slate-800 rounded-full border-2 border-purple-500/50 flex flex-col items-center justify-center relative z-10 shadow-2xl shadow-purple-900/50">
+                 <Brain size={64} className="text-purple-400 mb-2" />
+                 <span className="text-white font-bold text-center px-4">Psiquê Clinical Engine</span>
+               </div>
+            </div>
           </div>
+
+          {/* DIVIDER */}
+          <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent mb-24"></div>
+
+          {/* DIAGRAMA 2: FLUXO DE VALOR */}
+          <div className="text-center mb-16">
+             <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">A tecnologia sai do centro.<br/>O humano volta para ele.</h2>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-center justify-center gap-4 relative">
+             {/* Step 1 */}
+             <div className="flex flex-col items-center text-center max-w-[200px] z-10">
+               <div className="w-20 h-20 bg-white text-slate-900 rounded-2xl flex items-center justify-center mb-6 shadow-xl">
+                 <Users size={32} />
+               </div>
+               <p className="text-white font-medium mb-2">O médico foca no diálogo.</p>
+             </div>
+
+             {/* Arrow 1 */}
+             <div className="hidden md:flex items-center justify-center w-32">
+                <div className="h-[2px] w-full bg-slate-700"></div>
+                <ChevronRight className="text-slate-500 -ml-2" />
+             </div>
+             <div className="md:hidden h-12 w-[2px] bg-slate-700 my-2"></div>
+
+             {/* Step 2 */}
+             <div className="flex flex-col items-center text-center max-w-[200px] z-10">
+               <div className="w-20 h-20 bg-white text-slate-900 rounded-2xl flex items-center justify-center mb-6 shadow-xl">
+                 <Waves size={32} />
+               </div>
+               <p className="text-white font-medium mb-2">A IA escuta, transcreve e organiza.</p>
+             </div>
+
+             {/* Arrow 2 */}
+             <div className="hidden md:flex items-center justify-center w-32">
+                <div className="h-[2px] w-full bg-slate-700"></div>
+                <ChevronRight className="text-slate-500 -ml-2" />
+             </div>
+             <div className="md:hidden h-12 w-[2px] bg-slate-700 my-2"></div>
+
+             {/* Step 3 */}
+             <div className="flex flex-col items-center text-center max-w-[200px] z-10">
+               <div className="w-20 h-20 bg-white text-slate-900 rounded-2xl flex items-center justify-center mb-6 shadow-xl relative">
+                 <FileText size={32} />
+                 <Sparkles size={20} className="absolute -top-2 -right-2 text-purple-500 fill-purple-500 animate-pulse" />
+               </div>
+               <p className="text-white font-medium mb-2">A conversa fluida vira documentação inteligente.</p>
+             </div>
+          </div>
+
         </div>
       </section>
 
@@ -1080,8 +1165,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
           </div>
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">Colaborativo, não substitutivo.</h2>
           <p className="text-xl text-slate-300 leading-relaxed max-w-2xl mx-auto mb-8">
-            Para que a tecnologia saia do centro, e o cuidado com o humano volte para ele. <br/>
-            <span className="text-cyan-400 font-bold">O futuro da psiquiatria será colaborativo.</span>
+            Para que a tecnologia saia do centro, e o cuidado com o humano volte para ele.
           </p>
           <div className="bg-white/5 border border-white/10 p-6 rounded-2xl max-w-3xl mx-auto">
             <p className="text-lg italic text-purple-200">

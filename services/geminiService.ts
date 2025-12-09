@@ -134,6 +134,9 @@ export const createCopilotSession = (): Chat => {
   });
 };
 
+// Helper for delay
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 export const generateMedicalReport = async (mediaBase64: string): Promise<AnamneseResponse> => {
   if (!apiKey) throw new Error("Chave de API do Google não configurada.");
 
@@ -168,62 +171,81 @@ export const generateMedicalReport = async (mediaBase64: string): Promise<Anamne
   Gere a resposta EXCLUSIVAMENTE no formato JSON fornecido.
   `;
 
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: {
-        parts: [
-          { inlineData: { mimeType: 'video/webm', data: mediaBase64 } },
-          { text: "Gere o prontuário médico psiquiátrico completo seguindo a estrutura solicitada." }
-        ]
-      },
-      config: {
-        systemInstruction: systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema: anamneseSchema,
-        temperature: 0.2, 
+  const maxRetries = 3;
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`Sending to Gemini (Attempt ${attempt}/${maxRetries})... Payload size: ~${Math.round(mediaBase64.length/1024)}KB`);
+      
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: {
+          parts: [
+            { inlineData: { mimeType: 'video/webm', data: mediaBase64 } },
+            { text: "Gere o prontuário médico psiquiátrico completo seguindo a estrutura solicitada." }
+          ]
+        },
+        config: {
+          systemInstruction: systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: anamneseSchema,
+          temperature: 0.2, 
+        }
+      });
+
+      const text = response.text;
+      if (!text) throw new Error("Resposta vazia da IA.");
+      
+      const parsedData = JSON.parse(text) as AnamneseResponse;
+
+      // Runtime defaults
+      return {
+        ...parsedData,
+        sintese_multimodal: parsedData.sintese_multimodal || {
+          concordancia_modalidades: "MEDIA",
+          incongruencias_detectadas: [],
+          padrao_comportamental_global: "Não analisado",
+          insight_clinico_integrado: "Sem dados suficientes",
+          nivel_complexidade_caso: "MEDIO"
+        },
+        anamnese_estruturada: {
+          ...parsedData.anamnese_estruturada,
+          historico_psiquiatrico_previo: parsedData.anamnese_estruturada?.historico_psiquiatrico_previo || "Não informado.",
+          antecedentes_pessoais_clinicos: parsedData.anamnese_estruturada?.antecedentes_pessoais_clinicos || "Não informado.",
+          antecedentes_familiares: parsedData.anamnese_estruturada?.antecedentes_familiares || "Não informado.",
+          aspectos_psicossociais: parsedData.anamnese_estruturada?.aspectos_psicossociais || "Não informado.",
+          conduta_terapeutica: parsedData.anamnese_estruturada?.conduta_terapeutica || "Não informado."
+        },
+        eem_multimodal_estruturado: {
+          ...parsedData.eem_multimodal_estruturado,
+          consciencia: parsedData.eem_multimodal_estruturado?.consciencia || "Não informado.",
+          orientacao: parsedData.eem_multimodal_estruturado?.orientacao || "Não informado.",
+          atencao_memoria: parsedData.eem_multimodal_estruturado?.atencao_memoria || "Não informado.",
+          linguagem: parsedData.eem_multimodal_estruturado?.linguagem || "Não informado.",
+          juizo_insight: parsedData.eem_multimodal_estruturado?.juizo_insight || "Não informado.",
+          cognitivo_global: parsedData.eem_multimodal_estruturado?.cognitivo_global || "Não informado.",
+        },
+        diagnosticos_sugeridos: parsedData.diagnosticos_sugeridos || [],
+        sinais_alerta_multimodais: parsedData.sinais_alerta_multimodais || [],
+        documentos_gerados: parsedData.documentos_gerados || []
+      };
+
+    } catch (error: any) {
+      console.error(`Gemini API Error (Attempt ${attempt}):`, error);
+      lastError = error;
+      
+      // Retry on RPC errors (code 500/unknown status) or network issues
+      // Error code 6 is typically "ALREADY_EXISTS" but in XHR context usually means connection lost/aborted
+      const isRpcError = error.message?.includes("Rpc failed") || error.message?.includes("xhr error");
+      
+      if (attempt < maxRetries && isRpcError) {
+        await delay(2000 * attempt); // Exponential backoff: 2s, 4s
+        continue;
       }
-    });
-
-    const text = response.text;
-    if (!text) throw new Error("Resposta vazia da IA.");
-    
-    const parsedData = JSON.parse(text) as AnamneseResponse;
-
-    // Runtime defaults
-    return {
-      ...parsedData,
-      sintese_multimodal: parsedData.sintese_multimodal || {
-        concordancia_modalidades: "MEDIA",
-        incongruencias_detectadas: [],
-        padrao_comportamental_global: "Não analisado",
-        insight_clinico_integrado: "Sem dados suficientes",
-        nivel_complexidade_caso: "MEDIO"
-      },
-      anamnese_estruturada: {
-        ...parsedData.anamnese_estruturada,
-        historico_psiquiatrico_previo: parsedData.anamnese_estruturada?.historico_psiquiatrico_previo || "Não informado.",
-        antecedentes_pessoais_clinicos: parsedData.anamnese_estruturada?.antecedentes_pessoais_clinicos || "Não informado.",
-        antecedentes_familiares: parsedData.anamnese_estruturada?.antecedentes_familiares || "Não informado.",
-        aspectos_psicossociais: parsedData.anamnese_estruturada?.aspectos_psicossociais || "Não informado.",
-        conduta_terapeutica: parsedData.anamnese_estruturada?.conduta_terapeutica || "Não informado."
-      },
-      eem_multimodal_estruturado: {
-        ...parsedData.eem_multimodal_estruturado,
-        consciencia: parsedData.eem_multimodal_estruturado?.consciencia || "Não informado.",
-        orientacao: parsedData.eem_multimodal_estruturado?.orientacao || "Não informado.",
-        atencao_memoria: parsedData.eem_multimodal_estruturado?.atencao_memoria || "Não informado.",
-        linguagem: parsedData.eem_multimodal_estruturado?.linguagem || "Não informado.",
-        juizo_insight: parsedData.eem_multimodal_estruturado?.juizo_insight || "Não informado.",
-        cognitivo_global: parsedData.eem_multimodal_estruturado?.cognitivo_global || "Não informado.",
-      },
-      diagnosticos_sugeridos: parsedData.diagnosticos_sugeridos || [],
-      sinais_alerta_multimodais: parsedData.sinais_alerta_multimodais || [],
-      documentos_gerados: parsedData.documentos_gerados || []
-    };
-
-  } catch (error) {
-    console.error("Gemini API Error:", error);
-    throw error;
+      break; 
+    }
   }
+
+  throw lastError || new Error("Falha ao gerar relatório após múltiplas tentativas.");
 };
