@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { generateMedicalReport, createCopilotSession } from './services/geminiService';
 import { AnamneseResponse, AppStatus, ChatMessage, UserProfile } from './types';
@@ -93,7 +92,7 @@ const db = getFirestore(app);
 const mockUser = {
   uid: 'user-123',
   displayName: 'Dr. Usuário Demo',
-  email: 'doutor@psique.ai',
+  email: 'doutor@whitemultimodal.ai',
   photoURL: null,
   crm: '123456/SP',
   rqe: '54321',
@@ -276,6 +275,7 @@ const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }
       }
 
       setError(msg);
+      setStatus('ERROR');
       stopTracks();
     }
   };
@@ -580,7 +580,7 @@ Conduta: ${a.conduta_terapeutica}`;
         <div className="flex-1 flex flex-col items-center justify-center p-6 z-10 animate-fade-in">
            
            {/* HEADER */}
-           <h1 className="text-4xl md:text-5xl font-bold text-slate-800 mb-8 text-center tracking-tight">Seja bem-vindo à Psiquê</h1>
+           <h1 className="text-4xl md:text-5xl font-bold text-slate-800 mb-8 text-center tracking-tight">Seja bem-vindo à AI <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">(White Multimodal</span></h1>
            
            {/* MODE SELECTOR */}
            <div className="flex bg-slate-200/50 p-1.5 rounded-full mb-12 shadow-inner">
@@ -651,7 +651,7 @@ Conduta: ${a.conduta_terapeutica}`;
                  {status === 'ERROR' && (
                     <div className="flex flex-col items-center px-4 text-center">
                        <AlertTriangle className="text-red-500 mb-2" size={32} />
-                       <span className="text-red-600 text-sm font-bold">{error?.slice(0, 50)}...</span>
+                       <span className="text-red-600 text-sm font-bold">{error}</span>
                        <span className="text-red-500 text-xs mt-2 underline" onClick={() => setStatus('IDLE')}>Tentar Novamente</span>
                     </div>
                  )}
@@ -1040,7 +1040,9 @@ const Dashboard = ({ user, onLogout }: any) => {
         <div>
           <div className="h-20 flex items-center px-6 border-b border-slate-800">
              <Brain className="w-8 h-8 text-purple-500 mr-3" />
-             <span className="font-bold text-lg tracking-tight hidden lg:block text-white">Psiquê.AI</span>
+             <span className="font-bold text-lg tracking-tight hidden lg:block">
+                <span className="text-white">AI</span> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">(White Multimodal</span>
+             </span>
           </div>
           <nav className="p-4 space-y-2">
             <button className="flex items-center gap-3 w-full px-4 py-3 bg-purple-500/10 text-purple-400 rounded-lg border border-purple-500/20">
@@ -1130,7 +1132,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
           <div className="flex items-center gap-2">
             <Brain className="w-8 h-8 text-transparent bg-clip-text bg-gradient-to-tr from-cyan-400 to-purple-500" />
             <span className="text-2xl font-bold tracking-tight">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-400">Psiquê Multimodal</span> <span className="text-white">AI</span>
+               <span className="text-white">AI</span> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">(White Multimodal</span>
             </span>
           </div>
 
@@ -1170,7 +1172,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
         </p>
           
         <p className="text-lg text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Atualmente, o médico escreve mais e ouve menos. A Psiquê AI é a ponte entre a empatia e a engenharia, devolvendo o seu tempo de estar com o paciente.
+            Atualmente, o médico escreve mais e ouve menos. A AI (White Multimodal é a ponte entre a empatia e a engenharia, devolvendo o seu tempo de estar com o paciente.
         </p>
 
         <div className="flex flex-col md:flex-row items-center justify-center gap-4">
@@ -1207,13 +1209,13 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
         </div>
       </section>
 
-      {/* --- SEÇÃO: O ECOSSISTEMA PSIQUÊ (VISUAL FLOWCHARTS) --- */}
+      {/* --- SEÇÃO: O ECOSSISTEMA WHITE MULTIMODAL (VISUAL FLOWCHARTS) --- */}
       <section id="ecosystem" className="py-24 px-6 relative z-10 border-t border-white/5 bg-slate-900">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-20">
             <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">Ver e ouvir o que a tela esconde.</h2>
             <p className="text-slate-400 max-w-2xl mx-auto text-lg">
-              A Psiquê AI usa uma arquitetura multimodal que analisa sinais para gerar um rascunho estruturado do Exame do Estado Mental.
+              A AI (White Multimodal usa uma arquitetura multimodal que analisa sinais para gerar um rascunho estruturado do Exame do Estado Mental.
             </p>
           </div>
 
@@ -1265,7 +1267,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
                <div className="absolute inset-0 bg-purple-500/20 blur-3xl rounded-full"></div>
                <div className="w-48 h-48 bg-slate-800 rounded-full border-2 border-purple-500/50 flex flex-col items-center justify-center relative z-10 shadow-2xl shadow-purple-900/50">
                  <Brain size={64} className="text-purple-400 mb-2" />
-                 <span className="text-white font-bold text-center px-4">Psiquê Clinical Engine</span>
+                 <span className="text-white font-bold text-center px-4">WhiteMultimodal Clinical Engine</span>
                </div>
             </div>
           </div>
@@ -1432,7 +1434,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
       </section>
 
       <footer className="py-12 text-center text-slate-600 text-sm relative z-10 border-t border-white/5">
-        <p>&copy; 2025 Psiquê Multimodal AI.</p>
+        <p>&copy; 2025 AI (White Multimodal.</p>
       </footer>
     </div>
   );
