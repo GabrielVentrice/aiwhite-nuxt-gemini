@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { generateMedicalReport } from './services/geminiService';
-import { AnamneseResponse, AppStatus } from './types';
+import { generateMedicalReport, createCopilotSession } from './services/geminiService';
+import { AnamneseResponse, AppStatus, ChatMessage } from './types';
 import AudioVisualizer from './components/AudioVisualizer';
+import { Chat } from "@google/genai";
 import { 
   Mic, 
   Monitor, 
@@ -24,7 +25,12 @@ import {
   Volume2,
   BrainCircuit,
   GitMerge,
-  Sparkles
+  Sparkles,
+  MessageSquare,
+  X,
+  Send,
+  Stethoscope,
+  Bot
 } from 'lucide-react';
 
 type ConsultationMode = 'TELEMEDICINE' | 'IN_PERSON';
@@ -37,6 +43,12 @@ const App: React.FC = () => {
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
 
+  // Copilot State
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isChatLoading, setIsChatLoading] = useState(false);
+  
   // Refs for persistent objects across renders
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -44,6 +56,8 @@ const App: React.FC = () => {
   const timerRef = useRef<number>(0);
   const streamRefs = useRef<MediaStream[]>([]);
   const videoPreviewRef = useRef<HTMLVideoElement>(null);
+  const copilotSessionRef = useRef<Chat | null>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -52,6 +66,28 @@ const App: React.FC = () => {
       if (audioContextRef.current) audioContextRef.current.close();
       if (timerRef.current) clearInterval(timerRef.current);
     };
+  }, []);
+
+  // Scroll to bottom of chat
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages, isCopilotOpen]);
+
+  // Initialize Copilot only once or when reset
+  useEffect(() => {
+    if (!copilotSessionRef.current) {
+      try {
+        copilotSessionRef.current = createCopilotSession();
+        setChatMessages([{
+          id: 'welcome',
+          role: 'model',
+          text: 'Olá, Doutor(a). Sou seu Copilot Clínico. Posso auxiliar com hipóteses diagnósticas, farmacologia (doses/interações) e planejamento terapêutico. Como posso ajudar neste caso?',
+          timestamp: new Date()
+        }]);
+      } catch (e) {
+        console.error("Failed to init copilot", e);
+      }
+    }
   }, []);
 
   const stopTracks = () => {
@@ -235,10 +271,65 @@ const App: React.FC = () => {
       const result = await generateMedicalReport(base64Video);
       setData(result);
       setStatus('COMPLETED');
+      
+      // Auto-open Copilot when results are ready
+      setIsCopilotOpen(true);
+      
+      // Feed context to Copilot silently
+      if (copilotSessionRef.current) {
+        const contextMsg = `CONTEXTO DO PACIENTE ATUAL (Anamnese Gerada): 
+        Queixa: ${result.anamnese_estruturada.queixa_principal}
+        HDA: ${result.anamnese_estruturada.hda}
+        Hipóteses: ${result.diagnosticos_sugeridos.map(d => d.hipotese).join(', ')}
+        Síntese Multimodal: ${result.sintese_multimodal.insight_clinico_integrado}
+        
+        Aguardo perguntas do médico sobre este caso.`;
+        
+        copilotSessionRef.current.sendMessage({ message: contextMsg });
+      }
+
     } catch (err: any) {
       console.error(err);
       setError("Erro ao processar com a IA. Verifique sua chave de API.");
       setStatus('ERROR');
+    }
+  };
+
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!chatInput.trim() || !copilotSessionRef.current || isChatLoading) return;
+
+    const userMsg: ChatMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      text: chatInput,
+      timestamp: new Date()
+    };
+
+    setChatMessages(prev => [...prev, userMsg]);
+    setChatInput("");
+    setIsChatLoading(true);
+
+    try {
+      const result = await copilotSessionRef.current.sendMessage({ message: userMsg.text });
+      const botMsg: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'model',
+        text: result.text || "Desculpe, não consegui processar a resposta.",
+        timestamp: new Date()
+      };
+      setChatMessages(prev => [...prev, botMsg]);
+    } catch (error) {
+      console.error("Chat error", error);
+      const errorMsg: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'model',
+        text: "Ocorreu um erro ao conectar com o Copilot. Tente novamente.",
+        timestamp: new Date()
+      };
+      setChatMessages(prev => [...prev, errorMsg]);
+    } finally {
+      setIsChatLoading(false);
     }
   };
 
@@ -248,7 +339,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20 relative overflow-x-hidden">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -272,7 +363,7 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+      <main className={`max-w-5xl mx-auto px-4 py-8 space-y-8 transition-all duration-300 ${isCopilotOpen ? 'mr-[400px]' : ''}`}>
         
         {/* Control Panel */}
         <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -433,7 +524,7 @@ const App: React.FC = () => {
               </button>
             </div>
 
-            {/* NEW: Síntese Multimodal (IA Engineer) */}
+            {/* NEW: Síntese Multimodal (IA Engineer) - REDESIGNED */}
             {data.sintese_multimodal && (
               <div className="bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-950 text-white p-6 rounded-xl shadow-lg border border-indigo-700 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
@@ -441,56 +532,59 @@ const App: React.FC = () => {
                 </div>
                 
                 <div className="relative z-10">
-                  <h4 className="text-lg font-semibold mb-6 flex items-center gap-2 text-indigo-300">
+                  <h4 className="text-lg font-semibold mb-4 flex items-center gap-2 text-indigo-300">
                     <Sparkles size={20} />
                     Síntese Multimodal (IA Engineer)
-                    <span className="text-xs bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-400/30 text-indigo-200">
-                      Cross-Modal Analysis
-                    </span>
                   </h4>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                    <div className="bg-white/10 p-4 rounded-lg border border-white/10 backdrop-blur-sm">
-                      <div className="flex items-center gap-2 text-xs text-indigo-200 uppercase font-bold mb-1">
-                        <GitMerge size={14} />
-                        Concordância Modal
+                  {/* 1. MÉTICAS COMPACTAS (Header Técnico) */}
+                  <div className="grid grid-cols-3 gap-3 mb-6">
+                    <div className="bg-white/10 p-2.5 rounded-lg border border-white/5 backdrop-blur-sm flex flex-col items-center justify-center text-center">
+                      <div className="flex items-center gap-1 text-[10px] text-indigo-200 uppercase font-bold mb-1">
+                        <GitMerge size={12} />
+                        Concordância
                       </div>
-                      <div className={`text-xl font-bold ${
+                      <div className={`text-base font-bold ${
                         data.sintese_multimodal.concordancia_modalidades === 'BAIXA' ? 'text-red-300' : 'text-white'
                       }`}>
                         {data.sintese_multimodal.concordancia_modalidades}
                       </div>
                     </div>
 
-                    <div className="bg-white/10 p-4 rounded-lg border border-white/10 backdrop-blur-sm">
-                       <div className="flex items-center gap-2 text-xs text-indigo-200 uppercase font-bold mb-1">
-                        <Activity size={14} />
-                        Padrão Comportamental
+                    <div className="bg-white/10 p-2.5 rounded-lg border border-white/5 backdrop-blur-sm flex flex-col items-center justify-center text-center">
+                       <div className="flex items-center gap-1 text-[10px] text-indigo-200 uppercase font-bold mb-1">
+                        <Activity size={12} />
+                        Padrão
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-sm font-bold text-white line-clamp-1">
                         {data.sintese_multimodal.padrao_comportamental_global}
                       </div>
                     </div>
 
-                    <div className="bg-white/10 p-4 rounded-lg border border-white/10 backdrop-blur-sm">
-                       <div className="flex items-center gap-2 text-xs text-indigo-200 uppercase font-bold mb-1">
-                        <AlertTriangle size={14} />
+                    <div className="bg-white/10 p-2.5 rounded-lg border border-white/5 backdrop-blur-sm flex flex-col items-center justify-center text-center">
+                       <div className="flex items-center gap-1 text-[10px] text-indigo-200 uppercase font-bold mb-1">
+                        <AlertTriangle size={12} />
                         Complexidade
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-base font-bold text-white">
                         {data.sintese_multimodal.nivel_complexidade_caso}
                       </div>
                     </div>
                   </div>
 
+                  {/* 2. INSIGHT CLÍNICO INTEGRADO (Destacado) */}
                   <div className="space-y-4">
-                    <div className="bg-indigo-950/50 p-4 rounded-lg border border-indigo-500/30">
-                      <span className="block text-xs font-bold text-indigo-300 uppercase mb-2">Insight Clínico Integrado (A Grande Síntese)</span>
-                      <p className="text-indigo-50 leading-relaxed italic">
+                    <div className="bg-indigo-950/50 p-5 rounded-lg border border-indigo-500/30 shadow-inner">
+                      <span className="flex items-center gap-2 text-sm font-bold text-indigo-200 uppercase mb-3 border-b border-indigo-500/20 pb-2">
+                        <BrainCircuit size={16} />
+                        Insight Clínico Integrado (Cross-Modal)
+                      </span>
+                      <p className="text-indigo-50 leading-relaxed text-lg font-light italic">
                         "{data.sintese_multimodal.insight_clinico_integrado}"
                       </p>
                     </div>
 
+                    {/* Dissonâncias */}
                     {data.sintese_multimodal.incongruencias_detectadas && data.sintese_multimodal.incongruencias_detectadas.length > 0 && (
                       <div className="bg-red-900/20 p-4 rounded-lg border border-red-500/30">
                          <span className="block text-xs font-bold text-red-300 uppercase mb-2">Dissonâncias Detectadas (Texto vs Áudio vs Vídeo)</span>
@@ -689,6 +783,93 @@ const App: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* --- COPILOT FLOATING BUTTON & DRAWER --- */}
+      
+      {/* Floating Action Button */}
+      <button 
+        onClick={() => setIsCopilotOpen(true)}
+        className={`fixed bottom-6 right-6 p-4 rounded-full shadow-2xl z-50 transition-all hover:scale-110 flex items-center gap-2 ${
+          isCopilotOpen ? 'bg-medical-600 text-white opacity-0 pointer-events-none' : 'bg-medical-600 text-white'
+        }`}
+      >
+        <Bot size={28} />
+      </button>
+
+      {/* Chat Drawer */}
+      <div className={`fixed top-0 right-0 h-full w-[400px] bg-white shadow-2xl transform transition-transform duration-300 z-50 border-l border-slate-200 flex flex-col ${
+        isCopilotOpen ? 'translate-x-0' : 'translate-x-full'
+      }`}>
+        
+        {/* Chat Header */}
+        <div className="p-4 bg-medical-600 text-white flex justify-between items-center shrink-0">
+           <div className="flex items-center gap-3">
+              <div className="bg-white/20 p-2 rounded-lg">
+                <Stethoscope size={24} />
+              </div>
+              <div>
+                <h3 className="font-bold">Dr. Copilot IA</h3>
+                <p className="text-xs text-medical-100">Consultor Clínico Sênior</p>
+              </div>
+           </div>
+           <button onClick={() => setIsCopilotOpen(false)} className="hover:bg-white/20 p-1 rounded transition-colors">
+             <X size={24} />
+           </button>
+        </div>
+
+        {/* Chat Messages */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+           {chatMessages.map((msg) => (
+             <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+               <div className={`max-w-[85%] rounded-lg p-3 text-sm shadow-sm ${
+                 msg.role === 'user' 
+                  ? 'bg-medical-600 text-white rounded-br-none' 
+                  : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+               }`}>
+                 <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                 <span className={`text-[10px] mt-2 block ${msg.role === 'user' ? 'text-medical-200' : 'text-slate-400'}`}>
+                   {msg.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                 </span>
+               </div>
+             </div>
+           ))}
+           {isChatLoading && (
+             <div className="flex justify-start">
+               <div className="bg-white p-3 rounded-lg rounded-bl-none border border-slate-200 shadow-sm flex items-center gap-2">
+                 <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
+                 <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
+                 <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+               </div>
+             </div>
+           )}
+           <div ref={chatEndRef} />
+        </div>
+
+        {/* Input Area */}
+        <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-slate-200 shrink-0">
+          <div className="relative">
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Discuta o caso, doses, ou diagnósticos..."
+              className="w-full bg-slate-100 border border-slate-300 rounded-full pl-4 pr-12 py-3 focus:outline-none focus:ring-2 focus:ring-medical-500 text-sm"
+              disabled={isChatLoading}
+            />
+            <button 
+              type="submit" 
+              disabled={!chatInput.trim() || isChatLoading}
+              className="absolute right-2 top-2 p-1.5 bg-medical-600 text-white rounded-full hover:bg-medical-700 disabled:opacity-50 transition-colors"
+            >
+              <Send size={18} />
+            </button>
+          </div>
+          <p className="text-[10px] text-center text-slate-400 mt-2">
+            A IA pode cometer erros. Verifique informações médicas críticas.
+          </p>
+        </form>
+      </div>
+
     </div>
   );
 };

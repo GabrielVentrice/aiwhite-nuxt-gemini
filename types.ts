@@ -68,4 +68,11 @@ export interface AnamneseResponse {
   documentos_gerados: DocumentoGerado[];
 }
 
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'model';
+  text: string;
+  timestamp: Date;
+}
+
 export type AppStatus = 'IDLE' | 'RECORDING' | 'PROCESSING' | 'COMPLETED' | 'ERROR';

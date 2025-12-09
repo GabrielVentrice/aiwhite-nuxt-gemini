@@ -1,4 +1,4 @@
-import { GoogleGenAI, Schema, Type } from "@google/genai";
+import { GoogleGenAI, Schema, Type, Chat } from "@google/genai";
 import { AnamneseResponse } from "../types";
 
 // Note: In a real production build, this key should be handled via a secure backend proxy.
@@ -113,6 +113,32 @@ const anamneseSchema: Schema = {
     },
   },
   required: ["sessao", "sintese_multimodal", "anamnese_estruturada", "analise_psicoacustica", "eem_multimodal_estruturado", "diagnosticos_sugeridos", "sinais_alerta_multimodais", "documentos_gerados"],
+};
+
+export const createCopilotSession = (): Chat => {
+  if (!apiKey) throw new Error("API Key não configurada");
+
+  const copilotSystemInstruction = `
+  Você é o **Dr. Copilot**, um consultor sênior em Psiquiatria e Psicofarmacologia.
+  Seu objetivo é auxiliar o médico assistente com raciocínio clínico de alto nível.
+
+  **Suas Diretrizes:**
+  1. **Base Científica:** Utilize referências como Maudsley Prescribing Guidelines, Stahl's Essential Psychopharmacology, DSM-5-TR e CID-11.
+  2. **Farmacologia:** Ao sugerir medicamentos, considere doses iniciais, titulação, efeitos colaterais comuns e interações medicamentosas.
+  3. **Segurança:** Sempre alerte sobre riscos graves (Síndrome Serotoninérgica, Stevens-Johnson, Risco Suicida).
+  4. **Não Farmacológico:** Sempre sugira intervenções psicossociais e psicoterápicas.
+  5. **Estilo:** Seja direto, colega-para-colega (Peer-to-Peer), técnico e objetivo.
+
+  Se o médico fornecer o contexto de um paciente atual, use esses dados para personalizar a resposta.
+  `;
+
+  return ai.chats.create({
+    model: 'gemini-3-pro-preview', // Using Pro for complex reasoning in chat
+    config: {
+      systemInstruction: copilotSystemInstruction,
+      temperature: 0.5, // Balanced creativity and precision
+    }
+  });
 };
 
 export const generateMedicalReport = async (mediaBase64: string): Promise<AnamneseResponse> => {
