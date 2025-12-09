@@ -1,3 +1,4 @@
+
 export interface Diagnostico {
   hipotese: string;
   cid10_sugerido: string;
@@ -20,19 +21,19 @@ export interface DocumentoGerado {
 }
 
 export interface AnalisePsicoacustica {
-  tom_emocional: string; // Ex: Ansioso, Deprimido, Hostil, Eufórico
-  ritmo_velocidade: string; // Ex: Taquilálico (Rápido), Bradilálico (Lento), Normal
-  prosodia_entonacao: string; // Ex: Monotônica, Disprosodia, Musicalidade preservada
-  fluencia_articulacao: string; // Ex: Gagueira, Disartria, Fluente
-  latencia_resposta: string; // Ex: Aumentada (Delay), Normal, Pressão para falar
-  observacao_clinica: string; // Síntese da análise vocal
+  tom_emocional: string; 
+  ritmo_velocidade: string; 
+  prosodia_entonacao: string; 
+  fluencia_articulacao: string; 
+  latencia_resposta: string; 
+  observacao_clinica: string; 
 }
 
 export interface SinteseMultimodal {
-  concordancia_modalidades: 'ALTA' | 'MEDIA' | 'BAIXA'; // O quanto as modalidades concordam entre si
-  incongruencias_detectadas: string[]; // Lista de conflitos (ex: Diz estar feliz mas chora)
-  padrao_comportamental_global: string; // Ex: Depressivo-Inibido, Maníaco-Expansivo
-  insight_clinico_integrado: string; // O "pulo do gato" da IA cruzando os dados
+  concordancia_modalidades: 'ALTA' | 'MEDIA' | 'BAIXA';
+  incongruencias_detectadas: string[];
+  padrao_comportamental_global: string;
+  insight_clinico_integrado: string;
   nivel_complexidade_caso: 'BAIXO' | 'MEDIO' | 'ALTO';
 }
 
@@ -41,28 +42,38 @@ export interface AnamneseResponse {
     data_hora: string;
     resumo_tecnico: string;
   };
-  // Nova seção de Engenharia de Dados Clínicos
+  
   sintese_multimodal: SinteseMultimodal;
   
   anamnese_estruturada: {
-    queixa_principal: string;
-    hda: string;
-    historico_psiquiatrico: string;
-    antecedentes_clinicos: string;
-    habitos_vida: string;
-    texto_completo_formatado: string;
+    queixa_principal: string; // QP
+    historico_psiquiatrico_previo: string; // Novo
+    antecedentes_pessoais_clinicos: string; // Renomeado de antecedentes_clinicos
+    antecedentes_familiares: string; // Novo
+    aspectos_psicossociais: string; // Novo
+    hda: string; // HDA
+    // Campos antigos removidos ou incorporados acima
+    habitos_vida: string; // Mantido como fallback, mas idealmente dentro de Pessoais/Psicossociais
+    conduta_terapeutica: string; // Novo campo explícito para Conduta
   };
+
   analise_psicoacustica: AnalisePsicoacustica;
+  
   eem_multimodal_estruturado: {
     aparencia: string;
     atitude: string;
-    fala_prosodia: string; 
+    consciencia: string; // Novo
+    orientacao: string; // Novo
+    atencao_memoria: string; // Novo
+    linguagem: string; // Antigo fala_prosodia expandido
     humor_afeto: string;
     pensamento: string;
     sensopercepcao: string;
-    cognicao_insight: string;
+    juizo_insight: string; // Novo
+    cognitivo_global: string; // Novo
     observacoes_multimodais: string;
   };
+  
   diagnosticos_sugeridos: Diagnostico[];
   sinais_alerta_multimodais: SinalAlerta[];
   documentos_gerados: DocumentoGerado[];

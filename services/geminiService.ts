@@ -1,8 +1,8 @@
+
 import { GoogleGenAI, Schema, Type, Chat } from "@google/genai";
 import { AnamneseResponse } from "../types";
 
 // Note: In a real production build, this key should be handled via a secure backend proxy.
-// For this "Serverless/OTT" demo, we use the env variable directly.
 const apiKey = process.env.API_KEY || '';
 
 const ai = new GoogleGenAI({ apiKey });
@@ -18,18 +18,13 @@ const anamneseSchema: Schema = {
       },
       required: ["data_hora", "resumo_tecnico"],
     },
-    // Novo Schema para Síntese Multimodal (Cruzamento)
     sintese_multimodal: {
       type: Type.OBJECT,
       properties: {
         concordancia_modalidades: { type: Type.STRING, enum: ["ALTA", "MEDIA", "BAIXA"] },
-        incongruencias_detectadas: { 
-          type: Type.ARRAY, 
-          items: { type: Type.STRING },
-          description: "Lista de contradições entre o que é falado (texto) e o que é visto/ouvido (vídeo/áudio)"
-        },
-        padrao_comportamental_global: { type: Type.STRING, description: "Classificação fenomênica global" },
-        insight_clinico_integrado: { type: Type.STRING, description: "Conclusão sofisticada cruzando todas as fontes de dados" },
+        incongruencias_detectadas: { type: Type.ARRAY, items: { type: Type.STRING } },
+        padrao_comportamental_global: { type: Type.STRING },
+        insight_clinico_integrado: { type: Type.STRING },
         nivel_complexidade_caso: { type: Type.STRING, enum: ["BAIXO", "MEDIO", "ALTO"] },
       },
       required: ["concordancia_modalidades", "insight_clinico_integrado", "padrao_comportamental_global", "nivel_complexidade_caso"],
@@ -37,24 +32,26 @@ const anamneseSchema: Schema = {
     anamnese_estruturada: {
       type: Type.OBJECT,
       properties: {
-        queixa_principal: { type: Type.STRING },
-        hda: { type: Type.STRING },
-        historico_psiquiatrico: { type: Type.STRING },
-        antecedentes_clinicos: { type: Type.STRING },
+        queixa_principal: { type: Type.STRING, description: "QP objetiva entre aspas" },
+        historico_psiquiatrico_previo: { type: Type.STRING, description: "Diagnósticos, tratamentos, internações, tentativas de suicídio" },
+        antecedentes_pessoais_clinicos: { type: Type.STRING, description: "Condições médicas, cirurgias, alergias, substâncias" },
+        antecedentes_familiares: { type: Type.STRING, description: "Histórico familiar, suicídio na família" },
+        aspectos_psicossociais: { type: Type.STRING, description: "Família, trabalho, suporte, estressores" },
+        hda: { type: Type.STRING, description: "História da Doença Atual completa" },
         habitos_vida: { type: Type.STRING },
-        texto_completo_formatado: { type: Type.STRING },
+        conduta_terapeutica: { type: Type.STRING, description: "Plano, medicações, encaminhamentos" },
       },
-      required: ["queixa_principal", "hda", "texto_completo_formatado"],
+      required: ["queixa_principal", "historico_psiquiatrico_previo", "antecedentes_pessoais_clinicos", "antecedentes_familiares", "aspectos_psicossociais", "hda", "conduta_terapeutica"],
     },
     analise_psicoacustica: {
       type: Type.OBJECT,
       properties: {
-        tom_emocional: { type: Type.STRING, description: "Ex: Ansioso, Triste, Irritado, Plano" },
-        ritmo_velocidade: { type: Type.STRING, description: "Ex: Taquilalia, Bradilalia, Eucomunicativo" },
-        prosodia_entonacao: { type: Type.STRING, description: "Ex: Monotônica, Disprosodia, Rica" },
-        fluencia_articulacao: { type: Type.STRING, description: "Ex: Gagueira, Disartria, Fluente" },
-        latencia_resposta: { type: Type.STRING, description: "Ex: Latência Aumentada, Resposta Imediata" },
-        observacao_clinica: { type: Type.STRING, description: "Síntese dos achados vocais" },
+        tom_emocional: { type: Type.STRING },
+        ritmo_velocidade: { type: Type.STRING },
+        prosodia_entonacao: { type: Type.STRING },
+        fluencia_articulacao: { type: Type.STRING },
+        latencia_resposta: { type: Type.STRING },
+        observacao_clinica: { type: Type.STRING },
       },
       required: ["tom_emocional", "ritmo_velocidade", "prosodia_entonacao", "fluencia_articulacao", "latencia_resposta"],
     },
@@ -63,14 +60,18 @@ const anamneseSchema: Schema = {
       properties: {
         aparencia: { type: Type.STRING },
         atitude: { type: Type.STRING },
-        fala_prosodia: { type: Type.STRING },
+        consciencia: { type: Type.STRING },
+        orientacao: { type: Type.STRING },
+        atencao_memoria: { type: Type.STRING },
+        linguagem: { type: Type.STRING },
         humor_afeto: { type: Type.STRING },
         pensamento: { type: Type.STRING },
         sensopercepcao: { type: Type.STRING },
-        cognicao_insight: { type: Type.STRING },
+        juizo_insight: { type: Type.STRING },
+        cognitivo_global: { type: Type.STRING },
         observacoes_multimodais: { type: Type.STRING },
       },
-      required: ["humor_afeto", "pensamento"],
+      required: ["aparencia", "atitude", "humor_afeto", "pensamento", "sensopercepcao"],
     },
     diagnosticos_sugeridos: {
       type: Type.ARRAY,
@@ -112,64 +113,59 @@ const anamneseSchema: Schema = {
       },
     },
   },
-  required: ["sessao", "sintese_multimodal", "anamnese_estruturada", "analise_psicoacustica", "eem_multimodal_estruturado", "diagnosticos_sugeridos", "sinais_alerta_multimodais", "documentos_gerados"],
+  required: ["sessao", "sintese_multimodal", "anamnese_estruturada", "analise_psicoacustica", "eem_multimodal_estruturado", "diagnosticos_sugeridos", "sinais_alerta_multimodais"],
 };
 
 export const createCopilotSession = (): Chat => {
   if (!apiKey) throw new Error("API Key não configurada");
 
   const copilotSystemInstruction = `
-  Você é o **Dr. Copilot**, um consultor sênior em Psiquiatria e Psicofarmacologia.
-  Seu objetivo é auxiliar o médico assistente com raciocínio clínico de alto nível.
-
-  **Suas Diretrizes:**
-  1. **Base Científica:** Utilize referências como Maudsley Prescribing Guidelines, Stahl's Essential Psychopharmacology, DSM-5-TR e CID-11.
-  2. **Farmacologia:** Ao sugerir medicamentos, considere doses iniciais, titulação, efeitos colaterais comuns e interações medicamentosas.
-  3. **Segurança:** Sempre alerte sobre riscos graves (Síndrome Serotoninérgica, Stevens-Johnson, Risco Suicida).
-  4. **Não Farmacológico:** Sempre sugira intervenções psicossociais e psicoterápicas.
-  5. **Estilo:** Seja direto, colega-para-colega (Peer-to-Peer), técnico e objetivo.
-
-  Se o médico fornecer o contexto de um paciente atual, use esses dados para personalizar a resposta.
+  Você é o **Dr. Copilot**, um consultor sênior em Psiquiatria.
+  Baseie-se em Maudsley Prescribing Guidelines, Stahl e DSM-5-TR.
+  Seja direto e técnico.
   `;
 
   return ai.chats.create({
-    model: 'gemini-3-pro-preview', // Using Pro for complex reasoning in chat
+    model: 'gemini-3-pro-preview',
     config: {
       systemInstruction: copilotSystemInstruction,
-      temperature: 0.5, // Balanced creativity and precision
+      temperature: 0.5,
     }
   });
 };
 
 export const generateMedicalReport = async (mediaBase64: string): Promise<AnamneseResponse> => {
-  if (!apiKey) {
-    throw new Error("Chave de API do Google não configurada.");
-  }
+  if (!apiKey) throw new Error("Chave de API do Google não configurada.");
 
   const systemInstruction = `
-  Você é a Psiquê Multimodal AI, um sistema avançado de IA Médica e Engenharia de Dados Clínicos.
-  
-  INPUT:
-  Você receberá um arquivo de VÍDEO contendo ÁUDIO de uma consulta médica.
+  Você é a Psiquê Multimodal AI. Sua tarefa é analisar o vídeo/áudio da consulta e gerar um Prontuário Médico Psiquiátrico rigorosamente estruturado.
 
-  TAREFA 1: DIARIZAÇÃO E ANÁLISE PSICOACÚSTICA (Audio Analysis)
-  - Identifique a voz do PACIENTE.
-  - Analise Latência, Ritmo, Prosódia e Articulação.
+  ### DIRETRIZES DE CONTEÚDO (Preencha com "Não informado" se ausente):
 
-  TAREFA 2: ANÁLISE VISUAL (Video Analysis)
-  - Observe Fácies (mímica), Postura, Vestimenta e Higiene.
-  - Detecte sinais de desleixo (Self-neglect) ou excentricidade.
+  1. **Queixa principal (QP):** Descrição objetiva da queixa, preferencialmente entre aspas.
+  2. **Histórico psiquiátrico prévio:** Diagnósticos anteriores, tratamentos, internações, tentativas de suicídio, psicoterapias.
+  3. **Antecedentes pessoais e clínicos:** Comorbidades, cirurgias, alergias, substâncias, sono/apetite.
+  4. **Antecedentes familiares:** Histórico familiar de transtornos, suicídio, dependência.
+  5. **Aspectos psicossociais:** Família, trabalho, suporte, estressores, moradia.
+  6. **História da Doença Atual (HDA):** Início, precipitantes, evolução, sintomas nucleares, impacto funcional, riscos.
+  7. **Exame do Estado Mental (EEM):**
+     - Aparência (cuidado, vestimenta)
+     - Atitude (cooperativa, hostil)
+     - Consciência e Orientação
+     - Atenção e Memória
+     - Linguagem
+     - Humor e Afeto
+     - Pensamento (curso, forma, conteúdo)
+     - Sensopercepção
+     - Juízo crítico/Insight
+     - Cognitivo Global
+  8. **Conduta:** Medicações (doses), encaminhamentos, exames, retorno.
 
-  TAREFA 3: TRANSCRIÇÃO E CONTEÚDO (Text Analysis)
-  - Transcreva e estruture a anamnese (HDA, Queixa).
-  - Identifique o conteúdo do pensamento (delírios, obsessões).
+  ### ANÁLISE MULTIMODAL (AI ENGINEER):
+  - Cruze Áudio (tom, latência) + Vídeo (face, postura) + Texto (conteúdo).
+  - Identifique DISSONÂNCIA AFETIVA e SINAIS DE ALERTA.
 
-  TAREFA 4: ENGENHARIA DE DADOS E SÍNTESE MULTIMODAL (CRUCIAL - "AI Engineer")
-  - Sua função principal nesta etapa é CRUZAR os dados das Tarefas 1, 2 e 3.
-  - Detecte **DISSONÂNCIA AFETIVA**: O paciente diz "estou feliz" (Texto), mas tem face triste (Vídeo) e voz monótona (Áudio)?
-  - Detecte **REFORÇO SINTOMÁTICO**: O paciente relata ansiedade (Texto) e balança a perna freneticamente (Vídeo) com taquilalia (Áudio)?
-  - Gere o objeto 'sintese_multimodal' com esses insights integrados.
-  - Classifique a 'concordancia_modalidades' e liste 'incongruencias_detectadas'.
+  Gere a resposta EXCLUSIVAMENTE no formato JSON fornecido.
   `;
 
   try {
@@ -177,15 +173,8 @@ export const generateMedicalReport = async (mediaBase64: string): Promise<Anamne
       model: 'gemini-2.5-flash',
       contents: {
         parts: [
-          {
-            inlineData: {
-              mimeType: 'video/webm',
-              data: mediaBase64
-            }
-          },
-          {
-            text: "Execute a análise completa. Cruze os dados de Áudio, Vídeo e Texto para gerar a Síntese Multimodal com insights de alto nível."
-          }
+          { inlineData: { mimeType: 'video/webm', data: mediaBase64 } },
+          { text: "Gere o prontuário médico psiquiátrico completo seguindo a estrutura solicitada." }
         ]
       },
       config: {
@@ -201,23 +190,32 @@ export const generateMedicalReport = async (mediaBase64: string): Promise<Anamne
     
     const parsedData = JSON.parse(text) as AnamneseResponse;
 
-    // Runtime safety & Default values
+    // Runtime defaults
     return {
       ...parsedData,
       sintese_multimodal: parsedData.sintese_multimodal || {
         concordancia_modalidades: "MEDIA",
         incongruencias_detectadas: [],
-        padrao_comportamental_global: "Análise não concluída",
-        insight_clinico_integrado: "Dados insuficientes para síntese cruzada.",
+        padrao_comportamental_global: "Não analisado",
+        insight_clinico_integrado: "Sem dados suficientes",
         nivel_complexidade_caso: "MEDIO"
       },
-      analise_psicoacustica: parsedData.analise_psicoacustica || {
-        tom_emocional: "Não analisado",
-        ritmo_velocidade: "Não analisado",
-        prosodia_entonacao: "Não analisado",
-        fluencia_articulacao: "Não analisado",
-        latencia_resposta: "Não analisado",
-        observacao_clinica: "Sem dados suficientes"
+      anamnese_estruturada: {
+        ...parsedData.anamnese_estruturada,
+        historico_psiquiatrico_previo: parsedData.anamnese_estruturada?.historico_psiquiatrico_previo || "Não informado.",
+        antecedentes_pessoais_clinicos: parsedData.anamnese_estruturada?.antecedentes_pessoais_clinicos || "Não informado.",
+        antecedentes_familiares: parsedData.anamnese_estruturada?.antecedentes_familiares || "Não informado.",
+        aspectos_psicossociais: parsedData.anamnese_estruturada?.aspectos_psicossociais || "Não informado.",
+        conduta_terapeutica: parsedData.anamnese_estruturada?.conduta_terapeutica || "Não informado."
+      },
+      eem_multimodal_estruturado: {
+        ...parsedData.eem_multimodal_estruturado,
+        consciencia: parsedData.eem_multimodal_estruturado?.consciencia || "Não informado.",
+        orientacao: parsedData.eem_multimodal_estruturado?.orientacao || "Não informado.",
+        atencao_memoria: parsedData.eem_multimodal_estruturado?.atencao_memoria || "Não informado.",
+        linguagem: parsedData.eem_multimodal_estruturado?.linguagem || "Não informado.",
+        juizo_insight: parsedData.eem_multimodal_estruturado?.juizo_insight || "Não informado.",
+        cognitivo_global: parsedData.eem_multimodal_estruturado?.cognitivo_global || "Não informado.",
       },
       diagnosticos_sugeridos: parsedData.diagnosticos_sugeridos || [],
       sinais_alerta_multimodais: parsedData.sinais_alerta_multimodais || [],
