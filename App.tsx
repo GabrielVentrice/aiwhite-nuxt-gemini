@@ -33,12 +33,42 @@ import {
   ChevronUp,
   Clipboard,
   Lightbulb,
-  Waves
+  Waves,
+  Brain, 
+  Mic, 
+  ShieldCheck, 
+  ChevronRight, 
+  CheckCircle2, 
+  PlayCircle,
+  LogOut,
+  LayoutDashboard,
+  Settings,
+  History,
+  MicOff,
+  VideoOff,
+  PhoneOff,
+  User,
+  HelpCircle,
+  Check,
+  Star,
+  PenTool,
+  MessageSquare,
+  Rocket
 } from 'lucide-react';
 
+// --- MOCK FIREBASE CONFIG FOR DEMO (Para funcionar sem chaves reais neste ambiente) ---
+const mockUser = {
+  uid: 'user-123',
+  displayName: 'Dr. Usuário Demo',
+  email: 'doutor@psique.ai',
+  photoURL: null
+};
+
+/* --- COMPONENTE DE SESSÃO MÉDICA (LÓGICA ORIGINAL COM GEMINI) --- */
+// Renomeado de App para MedicalSession para ser embarcado no Dashboard
 type ConsultationMode = 'TELEMEDICINE' | 'IN_PERSON';
 
-const App: React.FC = () => {
+const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }) => {
   const [status, setStatus] = useState<AppStatus>('IDLE');
   const [mode, setMode] = useState<ConsultationMode>('TELEMEDICINE');
   const [data, setData] = useState<AnamneseResponse | null>(null);
@@ -267,7 +297,6 @@ const App: React.FC = () => {
     const eem = data.eem_multimodal_estruturado;
     const diags = data.diagnosticos_sugeridos.map(d => `${d.hipotese} (${d.cid10_sugerido})`).join(", ");
 
-    // Concatena o EEM em um único parágrafo
     const eemText = `Exame do estado mental (EEM): Aparência ${eem.aparencia}. Atitude ${eem.atitude}. Consciência ${eem.consciencia}. Orientação ${eem.orientacao}. Atenção e memória ${eem.atencao_memoria}. Linguagem ${eem.linguagem}. Humor e afeto ${eem.humor_afeto}. Pensamento ${eem.pensamento}. Sensopercepção ${eem.sensopercepcao}. Juízo crítico e insight ${eem.juizo_insight}. Cognitivo global ${eem.cognitivo_global}.`;
 
     return `${mode === 'TELEMEDICINE' ? 'Teleconsulta psiquiátrica' : 'Consulta Psiquiátrica Presencial'}
@@ -282,6 +311,7 @@ História da Doença Atual (HDA): ${a.hda}
 ${eemText}
 
 HD: ${diags}
+
 
 Conduta: ${a.conduta_terapeutica}`;
   };
@@ -299,34 +329,19 @@ Conduta: ${a.conduta_terapeutica}`;
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20 relative overflow-x-hidden">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm print:hidden">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-medical-500 rounded-lg flex items-center justify-center text-white">
-              <Cpu size={20} />
-            </div>
-            <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-medical-600 to-medical-900">
-              Psiquê Multimodal AI
-            </h1>
-          </div>
-          <div className="flex items-center gap-4 text-sm text-slate-500">
-            <div className="flex items-center gap-1">
-              <Lock size={14} />
-              <span>E2E Encrypted</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className={`max-w-5xl mx-auto px-4 py-8 space-y-8 transition-all duration-300 ${isCopilotOpen ? 'mr-[400px]' : ''}`}>
+    <div className="bg-slate-50 text-slate-900 w-full rounded-2xl overflow-hidden h-full flex flex-col">
+      <div className={`p-6 flex flex-col gap-6 flex-1 overflow-y-auto ${isCopilotOpen ? 'mr-[400px]' : ''}`}>
         
-        <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden print:hidden">
-          <div className="p-6 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
+        {/* CONTROLS SECTION */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden print:hidden shrink-0">
+          <div className="p-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex justify-between items-center">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <Monitor size={20} />
-              Painel de Sessão Multimodal
+              Sessão Ativa
             </h2>
+            <button onClick={onEndSession} className="text-xs bg-red-500 hover:bg-red-600 px-3 py-1 rounded-full text-white font-bold transition-colors">
+              Encerrar Sessão
+            </button>
           </div>
           
           <div className="p-6 flex flex-col gap-6">
@@ -403,7 +418,7 @@ Conduta: ${a.conduta_terapeutica}`;
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
         {data && status === 'COMPLETED' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -568,7 +583,7 @@ Conduta: ${a.conduta_terapeutica}`;
                   <span className="font-bold text-slate-900">Cognitivo global</span> {data.eem_multimodal_estruturado.cognitivo_global}.
                 </div>
 
-                <div className="mt-6 mb-8">
+                <div className="mt-6 mb-12">
                    <span className="font-bold text-slate-900">HD: </span>
                    <span className="text-slate-800">
                      {data.diagnosticos_sugeridos.map(d => `${d.hipotese} (${d.cid10_sugerido})`).join(", ") || "Não informado."}
@@ -581,7 +596,7 @@ Conduta: ${a.conduta_terapeutica}`;
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       <button onClick={() => setIsCopilotOpen(true)} className={`fixed bottom-6 right-6 p-4 rounded-full shadow-2xl z-50 transition-all hover:scale-110 flex items-center gap-2 print:hidden ${isCopilotOpen ? 'opacity-0 pointer-events-none' : 'bg-medical-600 text-white'}`}>
         <Bot size={28} />
@@ -611,6 +626,607 @@ Conduta: ${a.conduta_terapeutica}`;
         </form>
       </div>
     </div>
+  );
+};
+
+
+/* --- COMPONENTES VISUAIS & ESTILO DO NOVO FRONTEND --- */
+
+const LiquidBackground = () => (
+  <div className="fixed inset-0 z-0 overflow-hidden bg-slate-950 pointer-events-none">
+    <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-cyan-500/20 rounded-full blur-[100px] animate-pulse mix-blend-screen" style={{ animationDuration: '8s' }} />
+    <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-purple-600/20 rounded-full blur-[120px] animate-pulse mix-blend-screen" style={{ animationDuration: '12s' }} />
+    <div className="absolute top-[40%] left-[30%] w-[40vw] h-[40vw] bg-pink-500/10 rounded-full blur-[90px] animate-pulse mix-blend-screen" style={{ animationDuration: '10s' }} />
+    <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 brightness-100 contrast-150"></div>
+  </div>
+);
+
+const PrimaryButton = ({ children, onClick, className = "", type="button", disabled=false }: any) => (
+  <button 
+    onClick={onClick}
+    type={type}
+    disabled={disabled}
+    className={`relative group px-8 py-4 bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 rounded-full font-bold text-white shadow-lg hover:shadow-cyan-500/50 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden disabled:opacity-70 disabled:cursor-not-allowed ${className}`}
+  >
+    <div className="absolute inset-0 bg-white/20 group-hover:bg-transparent transition-colors duration-300" />
+    <span className="relative flex items-center justify-center gap-2">
+      {children} {!disabled && <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />}
+    </span>
+  </button>
+);
+
+/* --- MODAL DE VÍDEO --- */
+const VideoModal = ({ isOpen, onClose }: any) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fade-in">
+      <button 
+        onClick={onClose} 
+        className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors"
+      >
+        <X className="w-8 h-8" />
+      </button>
+
+      <div className="w-full max-w-5xl aspect-video bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-800 relative">
+        <div className="w-full h-full flex items-center justify-center text-slate-500 bg-slate-800">
+           (Vídeo Demo Placeholder)
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+/* --- MODAL DE AUTH (SIMULADO) --- */
+const AuthModal = ({ isOpen, onClose, defaultMode = 'login', onLoginSuccess }: any) => {
+  const [mode, setMode] = useState(defaultMode);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setMode(defaultMode);
+    setError('');
+  }, [defaultMode, isOpen]);
+
+  const handleAuth = async (e: any) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    if (password.length < 6) {
+      setError("A senha deve ter pelo menos 6 caracteres.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      // Simulação de delay de rede
+      await new Promise(resolve => setTimeout(resolve, 800));
+      onLoginSuccess();
+      onClose();
+    } catch (err) {
+      console.error(err);
+      setError("Ocorreu um erro ao processar. Tente novamente.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-slate-900 border border-slate-700 w-full max-w-md p-8 rounded-2xl shadow-2xl animate-fade-in-up overflow-y-auto max-h-[90vh]">
+        <h2 className="text-2xl font-bold text-white mb-2 text-center">
+          {mode === 'login' ? 'Acessar Plataforma' : 'Criar sua Conta'}
+        </h2>
+        <p className="text-slate-400 text-center mb-6 text-sm">
+          {mode === 'login' ? 'Bem-vindo de volta, doutor.' : 'Junte-se à revolução da inteligência clínica.'}
+        </p>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/50 text-red-200 p-3 rounded-lg mb-4 text-sm text-center">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleAuth} className="space-y-4">
+          {mode === 'register' && (
+            <>
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Nome Completo</label>
+                <input 
+                  type="text" 
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
+                  placeholder="Dr. Nome Sobrenome"
+                  required
+                />
+              </div>
+            </>
+          )}
+          
+          <div>
+            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">E-mail Profissional</label>
+            <input 
+              type="email" 
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
+              placeholder="seu@email.com"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Senha</label>
+            <input 
+              type="password" 
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+
+          <button 
+            type="submit" 
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-bold py-3 rounded-lg hover:shadow-lg hover:shadow-purple-500/25 transition-all disabled:opacity-50 disabled:cursor-wait"
+          >
+            {loading ? 'Processando...' : (mode === 'login' ? 'Entrar' : 'Criar Conta Gratuita')}
+          </button>
+        </form>
+
+        <div className="mt-6 text-center text-sm text-slate-500">
+          {mode === 'login' ? (
+            <>
+              Ainda não tem conta?{' '}
+              <button onClick={() => setMode('register')} className="text-cyan-400 hover:text-cyan-300 font-medium">
+                Cadastre-se
+              </button>
+            </>
+          ) : (
+            <>
+              Já possui conta?{' '}
+              <button onClick={() => setMode('login')} className="text-cyan-400 hover:text-cyan-300 font-medium">
+                Fazer Login
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* --- DASHBOARD REAL --- */
+const Dashboard = ({ user, onLogout }: any) => {
+  const [activeSession, setActiveSession] = useState(false);
+  const [micActive, setMicActive] = useState(true);
+  const [camActive, setCamActive] = useState(true);
+  const [transcripts, setTranscripts] = useState<any[]>([]);
+  const [insights, setInsights] = useState<any[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [transcripts, insights]);
+
+  return (
+    <div className="flex h-screen bg-slate-950 text-slate-200 font-sans overflow-hidden">
+      {/* Sidebar */}
+      <aside className="w-20 lg:w-64 border-r border-slate-800 bg-slate-900/50 flex flex-col justify-between hidden md:flex">
+        <div>
+          <div className="h-20 flex items-center px-6 border-b border-slate-800">
+             <Brain className="w-8 h-8 text-purple-500 mr-3" />
+             <span className="font-bold text-lg tracking-tight hidden lg:block text-white">Psiquê.AI</span>
+          </div>
+          <nav className="p-4 space-y-2">
+            <button className="flex items-center gap-3 w-full px-4 py-3 bg-purple-500/10 text-purple-400 rounded-lg border border-purple-500/20">
+              <LayoutDashboard className="w-5 h-5" />
+              <span className="hidden lg:block font-medium">Consultório</span>
+            </button>
+            <button className="flex items-center gap-3 w-full px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+              <Users className="w-5 h-5" />
+              <span className="hidden lg:block font-medium">Pacientes</span>
+            </button>
+            <button className="flex items-center gap-3 w-full px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+              <History className="w-5 h-5" />
+              <span className="hidden lg:block font-medium">Histórico</span>
+            </button>
+            <button className="flex items-center gap-3 w-full px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+              <Settings className="w-5 h-5" />
+              <span className="hidden lg:block font-medium">Configurações</span>
+            </button>
+          </nav>
+        </div>
+        <div className="p-4 border-t border-slate-800">
+          <div className="flex items-center gap-3 mb-4 px-2">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-500 flex items-center justify-center text-xs font-bold text-white">
+              {user.displayName ? user.displayName.charAt(0) : 'D'}
+            </div>
+            <div className="hidden lg:block overflow-hidden">
+              <p className="text-sm font-medium text-white truncate">{user.displayName || 'Doutor(a)'}</p>
+              <p className="text-xs text-slate-500 truncate">{user.email || 'Acesso Beta'}</p>
+            </div>
+          </div>
+          <button onClick={onLogout} className="flex items-center gap-2 text-red-400 hover:text-red-300 text-sm px-2">
+            <LogOut className="w-4 h-4" /> <span className="hidden lg:block">Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col h-full relative bg-slate-950">
+        
+        {/* Topbar Mobile */}
+        <header className="h-16 border-b border-slate-800 flex items-center justify-between px-6 bg-slate-900/80 backdrop-blur-sm z-10 md:hidden">
+          <Brain className="w-6 h-6 text-purple-500" />
+          <button onClick={onLogout}><LogOut className="w-5 h-5 text-slate-400" /></button>
+        </header>
+
+        <div className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+          
+          <div className="lg:col-span-2 flex flex-col gap-4">
+             {/* Área de Vídeo / Sessão */}
+             <div className="flex-1 bg-black rounded-2xl relative overflow-hidden border border-slate-800 shadow-2xl group flex flex-col">
+                {!activeSession ? (
+                  <div className="absolute inset-0 flex items-center justify-center bg-slate-900">
+                    <div className="text-center">
+                      <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Video className="w-8 h-8 text-slate-500" />
+                      </div>
+                      <h3 className="text-xl text-white font-medium mb-2">Sala de Teleconsulta</h3>
+                      <p className="text-slate-500 mb-6 max-w-md mx-auto">Pronto para iniciar atendimento seguro.</p>
+                      <PrimaryButton onClick={() => setActiveSession(true)}>
+                        Iniciar Sessão
+                      </PrimaryButton>
+                    </div>
+                  </div>
+                ) : (
+                  // EMBEDDING THE MEDICAL SESSION (OLD APP) HERE
+                  <div className="w-full h-full flex flex-col">
+                    <MedicalSession onEndSession={() => setActiveSession(false)} />
+                  </div>
+                )}
+             </div>
+          </div>
+
+          <div className="bg-slate-900/80 rounded-2xl border border-slate-800 flex flex-col overflow-hidden backdrop-blur-xl">
+             <div className="p-4 border-b border-slate-800 bg-slate-900 flex justify-between items-center">
+               <div className="flex items-center gap-2">
+                 <Sparkles className="w-4 h-4 text-purple-400" />
+                 <h3 className="font-bold text-white text-sm">Psiquê Insight</h3>
+               </div>
+               <div className="flex items-center gap-1 text-[10px] text-slate-500 border border-slate-700 rounded px-1.5 bg-slate-800">
+                 <ShieldCheck className="w-3 h-3" /> Privado
+               </div>
+             </div>
+             
+             <div className="flex-1 p-4 space-y-4 overflow-y-auto bg-slate-950">
+               <div className="h-full flex flex-col items-center justify-center text-slate-600 opacity-50">
+                  <Brain className="w-12 h-12 mb-2" />
+                  <p className="text-sm text-center">Os insights multimodais e transcrições aparecerão no prontuário após o término da gravação na tela principal.</p>
+               </div>
+             </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  );
+};
+
+/* --- LANDING PAGE --- */
+const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
+  return (
+    <div className="min-h-screen font-sans text-slate-200 selection:bg-purple-500/30">
+      <LiquidBackground />
+
+      {/* NAVBAR */}
+      <nav className="fixed w-full z-50 top-0 left-0 border-b border-white/5 bg-slate-950/80 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Brain className="w-8 h-8 text-transparent bg-clip-text bg-gradient-to-tr from-cyan-400 to-purple-500" />
+            <span className="text-2xl font-bold tracking-tight">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-400">Psiquê Multimodal</span> <span className="text-white">AI</span>
+            </span>
+          </div>
+
+          {/* MENU CENTRALIZADO (NOVO) */}
+          <div className="hidden lg:flex items-center gap-8">
+            <a href="#tech" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Tecnologia</a>
+            <a href="#history" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">História</a>
+            <a href="#vision" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Visão</a>
+            <a href="#ecosystem" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Ecossistema</a>
+          </div>
+
+          <div className="flex items-center gap-4">
+             <button onClick={() => onOpenAuth('login')} className="text-sm font-medium text-slate-300 hover:text-white transition-colors">
+               Entrar
+             </button>
+             <button onClick={() => onOpenAuth('register')} className="hidden md:block px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-all border border-white/5">
+               Criar Conta
+             </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* HERO SECTION */}
+      <section id="tech" className="relative pt-40 pb-20 px-6 z-10 text-center max-w-5xl mx-auto">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-semibold uppercase tracking-wider mb-8 animate-fade-in-down">
+            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+            Revolução no Atendimento Psiquiátrico
+        </div>
+
+        <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 tracking-tight leading-tight">
+            Quando a tecnologia escuta, <br className="hidden md:block"/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">o cuidado volta a ter alma.</span>
+        </h1>
+
+        <p className="text-xl md:text-2xl font-semibold text-white/90 mb-4 max-w-3xl mx-auto">
+           O primeiro sistema de inteligência clínica que vê, ouve e compreende o humano.
+        </p>
+          
+        <p className="text-lg text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+            Atualmente, o médico escreve mais e ouve menos. A Psiquê AI é a ponte entre a empatia e a engenharia, devolvendo o seu tempo de estar com o paciente.
+        </p>
+
+        <div className="flex flex-col md:flex-row items-center justify-center gap-4">
+            <PrimaryButton onClick={() => onOpenAuth('register')}>
+              Testar o Futuro Agora
+            </PrimaryButton>
+            <button 
+              onClick={onOpenVideo}
+              className="flex items-center gap-2 px-6 py-4 rounded-full text-slate-300 hover:text-white transition-colors"
+            >
+              <PlayCircle className="w-5 h-5" /> Ver Ecossistema
+            </button>
+        </div>
+      </section>
+
+      {/* --- SEÇÃO: O PROBLEMA (HISTÓRIA) --- */}
+      <section id="history" className="py-20 px-6 relative z-10 bg-slate-900/30">
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="text-3xl font-bold text-white mb-4">A Barreira Invisível</h2>
+          <div className="flex flex-col md:flex-row items-center justify-center gap-8 mt-10">
+             <div className="relative w-40 h-40 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border-4 border-slate-700"></div>
+                <div className="absolute inset-0 rounded-full border-4 border-purple-500 border-t-transparent animate-spin" style={{animationDuration: '3s'}}></div>
+                <span className="text-4xl font-bold text-white">60%</span>
+             </div>
+             <div className="text-left max-w-lg">
+               <p className="text-xl text-slate-300 mb-2 font-medium">Do tempo da consulta é perdido em burocracia.</p>
+               <p className="text-slate-400 text-sm mb-4">O objetivo aqui é que a tecnologia seja uma ponte e não uma barreira. Quando a tecnologia sai do centro, o humano volta para ele.</p>
+               <p className="text-cyan-400 font-semibold italic text-lg">
+                  "A união de tecnologia e ciência capaz de libertar o médico do teclado e resgatar a empatia na relação médico-paciente."
+               </p>
+             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- SEÇÃO: O ECOSSISTEMA PSIQUÊ --- */}
+      <section id="ecosystem" className="py-24 px-6 relative z-10 border-t border-white/5">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Um Ecossistema de Inteligência Clínica</h2>
+            <p className="text-slate-400">Cinco módulos integrados para revolucionar a psiquiatria.</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="bg-slate-900/50 p-6 rounded-2xl border border-white/5 hover:border-cyan-500/30 transition-all group">
+              <div className="w-12 h-12 bg-cyan-900/20 rounded-xl flex items-center justify-center mb-4 text-cyan-400 group-hover:scale-110 transition-transform">
+                <Eye className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Psiquê Vision</h3>
+              <p className="text-slate-400 text-sm">Análise de biomarcadores visuais, expressões e motricidade.</p>
+            </div>
+
+            <div className="bg-slate-900/50 p-6 rounded-2xl border border-white/5 hover:border-purple-500/30 transition-all group">
+              <div className="w-12 h-12 bg-purple-900/20 rounded-xl flex items-center justify-center mb-4 text-purple-400 group-hover:scale-110 transition-transform">
+                <Mic className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Psiquê Voice</h3>
+              <p className="text-slate-400 text-sm">Detecção de prosódia, latência e padrões vocais.</p>
+            </div>
+
+            <div className="bg-slate-900/50 p-6 rounded-2xl border border-white/5 hover:border-pink-500/30 transition-all group">
+              <div className="w-12 h-12 bg-pink-900/20 rounded-xl flex items-center justify-center mb-4 text-pink-400 group-hover:scale-110 transition-transform">
+                <PenTool className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Psiquê Scribe</h3>
+              <p className="text-slate-400 text-sm">Transcrição inteligente e documentação automática.</p>
+            </div>
+
+            <div className="md:col-span-1 bg-gradient-to-br from-slate-800 to-slate-900 p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all group shadow-lg">
+              <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-4 text-white group-hover:rotate-90 transition-transform duration-700">
+                <Cpu className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Psiquê Engineer</h3>
+              <p className="text-slate-300 text-sm">O núcleo de processamento que integra todos os sinais.</p>
+            </div>
+
+            <div className="md:col-span-2 bg-gradient-to-r from-purple-900/40 to-cyan-900/40 p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-3xl"></div>
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-4 text-yellow-400 shrink-0 group-hover:scale-110 transition-transform">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white mb-2">Psiquê Copilot</h3>
+                  <p className="text-slate-300 text-sm">Seu assistente em tempo real. Sugere insights, cruza dados e alerta para padrões sutis que poderiam passar despercebidos.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- SEÇÃO: VOCÊ NÃO ESTÁ SOZINHO (VISÃO) --- */}
+      <section id="vision" className="py-24 px-6 relative z-10 text-center">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/10 to-transparent pointer-events-none" />
+        <div className="max-w-4xl mx-auto">
+          <div className="w-20 h-20 bg-gradient-to-tr from-cyan-500 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-lg shadow-purple-500/30">
+             <Users className="w-10 h-10 text-white" />
+          </div>
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">Colaborativo, não substitutivo.</h2>
+          <p className="text-xl text-slate-300 leading-relaxed max-w-2xl mx-auto mb-8">
+            Para que a tecnologia saia do centro, e o cuidado com o humano volte para ele. <br/>
+            <span className="text-cyan-400 font-bold">O futuro da psiquiatria será colaborativo.</span>
+          </p>
+          <div className="bg-white/5 border border-white/10 p-6 rounded-2xl max-w-3xl mx-auto">
+            <p className="text-lg italic text-purple-200">
+               "Entendemos que o futuro da psiquiatria será colaborativo: tecnologia, médicos e pacientes caminhando juntos."
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* --- SEÇÃO: PRICING (ASSINATURA) --- */}
+      <section className="py-24 px-6 relative z-10 bg-slate-900/30 border-y border-white/5">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl font-bold text-white mb-4">Escolha o plano ideal para a sua carreira</h2>
+            <p className="text-slate-400">Invista na sua prática clínica e tenha mais tempo para o que importa.</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 items-center">
+            {/* Plano Mensal - R$ 699 */}
+            <div className="bg-slate-900/50 p-8 rounded-3xl border border-white/5 backdrop-blur-sm hover:border-slate-700 transition-colors">
+              <h3 className="text-xl font-bold text-slate-300 mb-2">Mensal</h3>
+              <div className="flex items-end gap-1 mb-6">
+                <span className="text-3xl font-bold text-white">R$ 699</span>
+                <span className="text-slate-500">/mês</span>
+              </div>
+              <ul className="space-y-4 mb-8 text-sm text-slate-400">
+                <li className="flex gap-3"><Check className="w-5 h-5 text-cyan-500" /> Acesso total à IA Multimodal</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-cyan-500" /> Transcrições ilimitadas</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-cyan-500" /> Suporte por e-mail</li>
+              </ul>
+              <button onClick={() => onOpenAuth('register')} className="w-full py-3 rounded-xl border border-white/10 text-white font-bold hover:bg-white/5 transition-colors">
+                Assinar Mensal
+              </button>
+            </div>
+
+            {/* Plano Semestral - R$ 599 */}
+            <div className="bg-slate-900/50 p-8 rounded-3xl border border-white/5 backdrop-blur-sm hover:border-slate-700 transition-colors order-2 md:order-2">
+              <h3 className="text-xl font-bold text-slate-300 mb-2">Semestral</h3>
+              <div className="flex items-end gap-1 mb-6">
+                <span className="text-3xl font-bold text-white">R$ 599</span>
+                <span className="text-slate-500">/mês</span>
+              </div>
+              <ul className="space-y-4 mb-8 text-sm text-slate-400">
+                <li className="flex gap-3"><Check className="w-5 h-5 text-cyan-500" /> Acesso total à IA Multimodal</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-cyan-500" /> Transcrições ilimitadas</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-cyan-500" /> Suporte padrão</li>
+              </ul>
+              <button onClick={() => onOpenAuth('register')} className="w-full py-3 rounded-xl border border-white/10 text-white font-bold hover:bg-white/5 transition-colors">
+                Assinar Semestral
+              </button>
+            </div>
+
+            {/* Plano Anual - R$ 499 (DESTAQUE) */}
+            <div className="relative bg-gradient-to-b from-slate-800 to-slate-900 p-8 rounded-3xl border border-purple-500/50 shadow-2xl shadow-purple-500/10 scale-105 z-10 order-1 md:order-3 md:-ml-4">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
+                Melhor Valor
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Anual</h3>
+              <div className="flex items-end gap-1 mb-2">
+                <span className="text-4xl font-bold text-white">R$ 499</span>
+                <span className="text-slate-400 text-sm">/mês</span>
+              </div>
+              <p className="text-xs text-purple-300 mb-6">Cobrado anualmente (Economize R$ 2.400/ano)</p>
+              
+              <ul className="space-y-4 mb-8 text-sm text-slate-300">
+                <li className="flex gap-3"><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /> <strong>7 Dias Grátis</strong> (Sem compromisso)</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-purple-400" /> Tudo do plano mensal</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-purple-400" /> Insights avançados de biomarcadores</li>
+                <li className="flex gap-3"><Check className="w-5 h-5 text-purple-400" /> Suporte prioritário 24/7</li>
+              </ul>
+              <PrimaryButton onClick={() => onOpenAuth('register')} className="w-full">
+                Testar 7 Dias Grátis
+              </PrimaryButton>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* --- CTA FINAL --- */}
+      <section className="py-24 px-6 text-center z-10 relative">
+        <div className="max-w-4xl mx-auto bg-gradient-to-b from-slate-900 to-slate-950 p-12 rounded-3xl border border-white/10 shadow-2xl">
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
+            Crie sua conta e tenha acesso à única inteligência clínica que <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">vê, ouve e compreende</span> o paciente psiquiátrico.
+          </h2>
+          <p className="text-slate-400 mb-10 text-lg">
+            Utilize a plataforma por <strong>7 dias grátis</strong>. Cancele quando quiser.
+          </p>
+          <div className="flex justify-center">
+            <PrimaryButton onClick={() => onOpenAuth('register')}>
+              Quero Acessar Agora
+            </PrimaryButton>
+          </div>
+          <p className="mt-6 text-xs text-slate-600 flex items-center justify-center gap-1">
+            <Lock className="w-3 h-3" /> Pagamento seguro e criptografado.
+          </p>
+        </div>
+      </section>
+
+      <footer className="py-12 text-center text-slate-600 text-sm relative z-10 border-t border-white/5">
+        <p>&copy; 2025 Psiquê Multimodal AI.</p>
+      </footer>
+    </div>
+  );
+};
+
+/* --- APP ROOT --- */
+const App = () => {
+  const [user, setUser] = useState<any>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+  const [videoOpen, setVideoOpen] = useState(false);
+
+  const handleLoginSuccess = () => {
+    setUser(mockUser);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+  };
+
+  if (user) {
+    return <Dashboard user={user} onLogout={handleLogout} />;
+  }
+
+  return (
+    <>
+      <LandingPage 
+        onOpenAuth={(mode: string) => {
+          setAuthMode(mode);
+          setAuthOpen(true);
+        }} 
+        onOpenVideo={() => setVideoOpen(true)}
+      />
+      <AuthModal 
+        isOpen={authOpen} 
+        onClose={() => setAuthOpen(false)} 
+        defaultMode={authMode} 
+        onLoginSuccess={handleLoginSuccess}
+      />
+      <VideoModal 
+        isOpen={videoOpen} 
+        onClose={() => setVideoOpen(false)} 
+      />
+    </>
   );
 };
 
