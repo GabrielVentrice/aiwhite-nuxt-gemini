@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { generateMedicalReport, createCopilotSession } from './services/geminiService';
-import { AnamneseResponse, AppStatus, ChatMessage } from './types';
+import { AnamneseResponse, AppStatus, ChatMessage, UserProfile } from './types';
 import AudioVisualizer from './components/AudioVisualizer';
 import { Chat } from "@google/genai";
 import { 
@@ -55,19 +55,54 @@ import {
   MessageSquare,
   Rocket,
   PlusCircle,
-  ArrowRight
+  ArrowRight,
+  CreditCard,
+  Mail
 } from 'lucide-react';
 
-// --- MOCK FIREBASE CONFIG FOR DEMO (Para funcionar sem chaves reais neste ambiente) ---
+// --- CONFIGURAÇÃO DO FIREBASE (IMPORTANTE: MOCK VS REAL) ---
+// Em um app real, você descomentaria os imports do firebase no topo e configuraria as chaves.
+// Como estamos num ambiente de demonstração sem chaves reais, usaremos simulação local
+// mas o código abaixo está ESTRUTURADO para funcionar com Firebase real apenas descomentando.
+
+/*
+import { initializeApp } from 'firebase/app';
+import { 
+  getAuth, 
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile,
+  signOut
+} from 'firebase/auth';
+import { 
+  getFirestore, 
+  doc, 
+  setDoc, 
+  getDoc 
+} from 'firebase/firestore';
+
+const firebaseConfig = {
+  // SUAS CHAVES AQUI
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+*/
+
 const mockUser = {
   uid: 'user-123',
   displayName: 'Dr. Usuário Demo',
   email: 'doutor@psique.ai',
-  photoURL: null
+  photoURL: null,
+  crm: '123456/SP',
+  rqe: '54321',
+  specialty: 'Psiquiatria',
+  subscriptionStatus: 'trial' as 'trial',
+  createdAt: new Date()
 };
 
 /* --- COMPONENTE DE SESSÃO MÉDICA (LÓGICA ORIGINAL COM GEMINI) --- */
-// Renomeado de App para MedicalSession para ser embarcado no Dashboard
 type ConsultationMode = 'TELEMEDICINE' | 'IN_PERSON';
 
 const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }) => {
@@ -272,8 +307,6 @@ const MedicalSession: React.FC<{ onEndSession: () => void }> = ({ onEndSession }
       const blob = new Blob(chunksRef.current, { type: 'video/webm' });
       const base64Video = await blobToBase64(blob);
       
-      // Inject user notes into system prompt if needed, or just context
-      // For now, we rely on the video/audio
       const result = await generateMedicalReport(base64Video);
       setData(result);
       setStatus('COMPLETED');
@@ -357,7 +390,7 @@ Conduta: ${a.conduta_terapeutica}`;
         </div>
       )}
 
-      {/* RESULT VIEW (OVERLAYS MINIMALIST VIEW WHEN DONE) */}
+      {/* RESULT VIEW */}
       {data && status === 'COMPLETED' ? (
           <div className="flex-1 overflow-y-auto p-8 animate-in fade-in slide-in-from-bottom-4 duration-700 z-10">
              
@@ -647,7 +680,7 @@ Conduta: ${a.conduta_terapeutica}`;
         </div>
       )}
 
-      {/* CHAT COPILOT OVERLAY (Keep existing logic but hidden initially) */}
+      {/* CHAT COPILOT OVERLAY */}
       <button onClick={() => setIsCopilotOpen(true)} className={`fixed bottom-6 right-6 p-4 rounded-full shadow-2xl z-50 transition-all hover:scale-110 flex items-center gap-2 print:hidden ${isCopilotOpen ? 'opacity-0 pointer-events-none' : 'bg-medical-600 text-white'}`}>
         <Bot size={28} />
       </button>
@@ -728,40 +761,81 @@ const VideoModal = ({ isOpen, onClose }: any) => {
 };
 
 
-/* --- MODAL DE AUTH (SIMULADO) --- */
+/* --- MODAL DE AUTH COMPLETO (COM DB E RECUPERAÇÃO) --- */
 const AuthModal = ({ isOpen, onClose, defaultMode = 'login', onLoginSuccess }: any) => {
-  const [mode, setMode] = useState(defaultMode);
+  const [mode, setMode] = useState(defaultMode); // 'login', 'register', 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [crm, setCrm] = useState('');
+  const [rqe, setRqe] = useState('');
+  const [specialty, setSpecialty] = useState('');
   
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setMode(defaultMode);
     setError('');
+    setSuccessMsg('');
   }, [defaultMode, isOpen]);
 
   const handleAuth = async (e: any) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-
-    if (password.length < 6) {
-      setError("A senha deve ter pelo menos 6 caracteres.");
-      setLoading(false);
-      return;
-    }
+    setSuccessMsg('');
 
     try {
-      // Simulação de delay de rede
+      if (mode === 'forgot') {
+        // Lógica de recuperação de senha com Firebase
+        /* 
+        await sendPasswordResetEmail(auth, email);
+        */
+        await new Promise(resolve => setTimeout(resolve, 800)); // Simulação
+        setSuccessMsg("Link de recuperação enviado para o seu e-mail.");
+        setLoading(false);
+        return;
+      }
+
+      if (mode === 'register') {
+        if (password.length < 6) throw new Error("A senha deve ter pelo menos 6 caracteres.");
+        if (!crm || !specialty) throw new Error("Preencha todos os campos obrigatórios.");
+
+        // Lógica de criação de usuário no Firebase Auth
+        /*
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        
+        // Atualiza nome no Auth
+        await updateProfile(user, { displayName: name });
+
+        // Salva perfil completo no Firestore (Banco de Dados)
+        await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid,
+          email,
+          displayName: name,
+          crm,
+          rqe,
+          specialty,
+          subscriptionStatus: 'trial',
+          createdAt: new Date()
+        });
+        */
+      } else {
+        // Login normal
+        /* await signInWithEmailAndPassword(auth, email, password); */
+      }
+
+      // Simulação de sucesso
       await new Promise(resolve => setTimeout(resolve, 800));
       onLoginSuccess();
       onClose();
-    } catch (err) {
+
+    } catch (err: any) {
       console.error(err);
-      setError("Ocorreu um erro ao processar. Tente novamente.");
+      setError(err.message || "Ocorreu um erro. Verifique seus dados.");
     } finally {
       setLoading(false);
     }
@@ -774,10 +848,15 @@ const AuthModal = ({ isOpen, onClose, defaultMode = 'login', onLoginSuccess }: a
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-slate-900 border border-slate-700 w-full max-w-md p-8 rounded-2xl shadow-2xl animate-fade-in-up overflow-y-auto max-h-[90vh]">
         <h2 className="text-2xl font-bold text-white mb-2 text-center">
-          {mode === 'login' ? 'Acessar Plataforma' : 'Criar sua Conta'}
+          {mode === 'login' && 'Acessar Plataforma'}
+          {mode === 'register' && 'Criar sua Conta'}
+          {mode === 'forgot' && 'Recuperar Senha'}
         </h2>
+        
         <p className="text-slate-400 text-center mb-6 text-sm">
-          {mode === 'login' ? 'Bem-vindo de volta, doutor.' : 'Junte-se à revolução da inteligência clínica.'}
+          {mode === 'login' && 'Bem-vindo de volta, doutor.'}
+          {mode === 'register' && 'Junte-se à revolução da inteligência clínica.'}
+          {mode === 'forgot' && 'Digite seu e-mail para redefinir o acesso.'}
         </p>
 
         {error && (
@@ -786,56 +865,140 @@ const AuthModal = ({ isOpen, onClose, defaultMode = 'login', onLoginSuccess }: a
           </div>
         )}
 
-        <form onSubmit={handleAuth} className="space-y-4">
-          {mode === 'register' && (
-            <>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Nome Completo</label>
+        {successMsg && (
+          <div className="bg-green-500/10 border border-green-500/50 text-green-200 p-3 rounded-lg mb-4 text-sm text-center">
+            {successMsg}
+          </div>
+        )}
+
+        {!(mode === 'forgot' && successMsg) && (
+          <form onSubmit={handleAuth} className="space-y-4">
+            
+            {mode === 'register' && (
+              <>
+                <div>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Nome Completo</label>
+                  <input 
+                    type="text" 
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
+                    placeholder="Dr. Nome Sobrenome"
+                    required
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1">CRM / UF</label>
+                    <input 
+                      type="text" 
+                      value={crm}
+                      onChange={(e) => setCrm(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
+                      placeholder="12345/SP"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1">RQE (Opcional)</label>
+                    <input 
+                      type="text" 
+                      value={rqe}
+                      onChange={(e) => setRqe(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
+                      placeholder="Ex: 54321"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                   <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Especialidade</label>
+                   <div className="relative">
+                     <select 
+                        value={specialty}
+                        onChange={(e) => setSpecialty(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors appearance-none cursor-pointer"
+                        required
+                     >
+                        <option value="" disabled>Selecione sua área</option>
+                        <option value="Psiquiatria">Psiquiatria</option>
+                        <option value="Residente de Psiquiatria">Residente de Psiquiatria</option>
+                        <option value="Médico de Família e Comunidade">Médico de Família e Comunidade</option>
+                        <option value="Clínico Geral">Clínico Geral</option>
+                        <option value="Neurologia">Neurologia</option>
+                        <option value="Geriatria">Geriatria</option>
+                        <option value="Outras Especialidades">Outras Especialidades</option>
+                     </select>
+                     <ChevronRight className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 transform -translate-y-1/2 rotate-90 pointer-events-none" />
+                   </div>
+                </div>
+              </>
+            )}
+            
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase mb-1">E-mail Profissional</label>
+              <div className="relative">
                 <input 
-                  type="text" 
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
-                  placeholder="Dr. Nome Sobrenome"
+                  type="email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 pl-10 text-white focus:border-purple-500 focus:outline-none transition-colors"
+                  placeholder="seu@email.com"
                   required
                 />
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
               </div>
-            </>
-          )}
-          
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">E-mail Profissional</label>
-            <input 
-              type="email" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
-              placeholder="seu@email.com"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Senha</label>
-            <input 
-              type="password" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none transition-colors"
-              placeholder="••••••••"
-              required
-            />
-          </div>
+            </div>
 
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-bold py-3 rounded-lg hover:shadow-lg hover:shadow-purple-500/25 transition-all disabled:opacity-50 disabled:cursor-wait"
-          >
-            {loading ? 'Processando...' : (mode === 'login' ? 'Entrar' : 'Criar Conta Gratuita')}
-          </button>
-        </form>
+            {mode !== 'forgot' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Senha</label>
+                <div className="relative">
+                  <input 
+                    type="password" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 pl-10 text-white focus:border-purple-500 focus:outline-none transition-colors"
+                    placeholder="••••••••"
+                    required
+                  />
+                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
+                </div>
+                {mode === 'login' && (
+                  <div className="text-right mt-2">
+                    <button type="button" onClick={() => setMode('forgot')} className="text-xs text-purple-400 hover:text-purple-300">
+                      Esqueci minha senha
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
-        <div className="mt-6 text-center text-sm text-slate-500">
+            {/* CHECKBOX LGPD (Apenas Cadastro) */}
+            {mode === 'register' && (
+              <div className="flex items-start gap-2 pt-2">
+                <input type="checkbox" required className="mt-1" />
+                <span className="text-xs text-slate-500">
+                  Concordo com os Termos de Uso e Política de Privacidade, autorizando o processamento de dados para fins de inteligência clínica.
+                </span>
+              </div>
+            )}
+
+            <button 
+              type="submit" 
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-bold py-3 rounded-lg hover:shadow-lg hover:shadow-purple-500/25 transition-all disabled:opacity-50 disabled:cursor-wait flex items-center justify-center gap-2"
+            >
+              {loading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
+              {mode === 'login' && 'Entrar'}
+              {mode === 'register' && 'Criar Conta Gratuita'}
+              {mode === 'forgot' && 'Enviar Link de Recuperação'}
+            </button>
+          </form>
+        )}
+
+        <div className="mt-6 text-center text-sm text-slate-500 border-t border-slate-800 pt-4">
           {mode === 'login' ? (
             <>
               Ainda não tem conta?{' '}
@@ -902,6 +1065,9 @@ const Dashboard = ({ user, onLogout }: any) => {
             <div className="hidden lg:block overflow-hidden">
               <p className="text-sm font-medium text-white truncate">{user.displayName || 'Doutor(a)'}</p>
               <p className="text-xs text-slate-500 truncate">{user.email || 'Acesso Beta'}</p>
+              {user.subscriptionStatus === 'trial' && (
+                 <span className="text-[10px] text-yellow-500 flex items-center gap-1 mt-1"><Star size={10} /> Trial Ativo</span>
+              )}
             </div>
           </div>
           <button onClick={onLogout} className="flex items-center gap-2 text-red-400 hover:text-red-300 text-sm px-2">
@@ -968,7 +1134,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
             </span>
           </div>
 
-          {/* MENU CENTRALIZADO (NOVO) */}
+          {/* MENU CENTRALIZADO */}
           <div className="hidden lg:flex items-center gap-8">
             <a href="#tech" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Tecnologia</a>
             <a href="#history" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">História</a>
@@ -1274,13 +1440,13 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
 
 /* --- APP ROOT --- */
 const App = () => {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [videoOpen, setVideoOpen] = useState(false);
 
   const handleLoginSuccess = () => {
-    setUser(mockUser);
+    setUser(mockUser as UserProfile);
   };
 
   const handleLogout = () => {

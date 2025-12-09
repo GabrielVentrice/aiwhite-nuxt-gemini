@@ -86,4 +86,15 @@ export interface ChatMessage {
   timestamp: Date;
 }
 
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  crm: string;
+  rqe: string; // Registro de Qualificação de Especialista
+  specialty: string;
+  subscriptionStatus: 'trial' | 'active' | 'inactive';
+  createdAt: Date;
+}
+
 export type AppStatus = 'IDLE' | 'RECORDING' | 'PROCESSING' | 'COMPLETED' | 'ERROR';
