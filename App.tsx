@@ -266,7 +266,9 @@ const App: React.FC = () => {
     const a = data.anamnese_estruturada;
     const eem = data.eem_multimodal_estruturado;
     const diags = data.diagnosticos_sugeridos.map(d => `${d.hipotese} (${d.cid10_sugerido})`).join(", ");
-    const alerts = data.sinais_alerta_multimodais.map(s => `${s.tipo}: ${s.descricao}`).join("; ");
+
+    // Concatena o EEM em um único parágrafo
+    const eemText = `Exame do estado mental (EEM): Aparência ${eem.aparencia}. Atitude ${eem.atitude}. Consciência ${eem.consciencia}. Orientação ${eem.orientacao}. Atenção e memória ${eem.atencao_memoria}. Linguagem ${eem.linguagem}. Humor e afeto ${eem.humor_afeto}. Pensamento ${eem.pensamento}. Sensopercepção ${eem.sensopercepcao}. Juízo crítico e insight ${eem.juizo_insight}. Cognitivo global ${eem.cognitivo_global}.`;
 
     return `${mode === 'TELEMEDICINE' ? 'Teleconsulta psiquiátrica' : 'Consulta Psiquiátrica Presencial'}
 
@@ -277,22 +279,11 @@ Antecedentes familiares: ${a.antecedentes_familiares}
 Aspectos psicossociais: ${a.aspectos_psicossociais}
 História da Doença Atual (HDA): ${a.hda}
 
-Exame do estado mental (EEM):
-Aparência: ${eem.aparencia}
-Atitude: ${eem.atitude}
-Consciência: ${eem.consciencia}
-Orientação: ${eem.orientacao}
-Atenção e memória: ${eem.atencao_memoria}
-Linguagem: ${eem.linguagem}
-Humor e afeto: ${eem.humor_afeto}
-Pensamento: ${eem.pensamento}
-Sensopercepção: ${eem.sensopercepcao}
-Juízo crítico e insight: ${eem.juizo_insight}
-Cognitivo global: ${eem.cognitivo_global}
+${eemText}
 
 HD: ${diags}
-Conduta: ${a.conduta_terapeutica}
-Sinais de alerta: ${alerts || "Nenhum sinal de alerta imediato."}`;
+
+Conduta: ${a.conduta_terapeutica}`;
   };
 
   const copyToClipboard = (text: string) => {
@@ -561,24 +552,23 @@ Sinais de alerta: ${alerts || "Nenhum sinal de alerta imediato."}`;
                 {renderSection("Aspectos psicossociais", data.anamnese_estruturada.aspectos_psicossociais)}
                 {renderSection("História da Doença Atual (HDA)", data.anamnese_estruturada.hda)}
 
-                <div className="mt-6 mb-4">
-                  <span className="font-bold text-slate-900 block mb-2">Exame do estado mental (EEM):</span>
-                  <div className="pl-4 border-l-2 border-slate-100 space-y-1">
-                    {renderSection("Aparência", data.eem_multimodal_estruturado.aparencia)}
-                    {renderSection("Atitude", data.eem_multimodal_estruturado.atitude)}
-                    {renderSection("Consciência", data.eem_multimodal_estruturado.consciencia)}
-                    {renderSection("Orientação", data.eem_multimodal_estruturado.orientacao)}
-                    {renderSection("Atenção e memória", data.eem_multimodal_estruturado.atencao_memoria)}
-                    {renderSection("Linguagem", data.eem_multimodal_estruturado.linguagem)}
-                    {renderSection("Humor e afeto", data.eem_multimodal_estruturado.humor_afeto)}
-                    {renderSection("Pensamento", data.eem_multimodal_estruturado.pensamento)}
-                    {renderSection("Sensopercepção", data.eem_multimodal_estruturado.sensopercepcao)}
-                    {renderSection("Juízo crítico e insight", data.eem_multimodal_estruturado.juizo_insight)}
-                    {renderSection("Cognitivo global", data.eem_multimodal_estruturado.cognitivo_global)}
-                  </div>
+                <div className="mt-6 mb-4 text-justify leading-relaxed">
+                  <span className="font-bold text-slate-900">Exame do estado mental (EEM): </span>
+                  
+                  <span className="font-bold text-slate-900">Aparência</span> {data.eem_multimodal_estruturado.aparencia}.{' '}
+                  <span className="font-bold text-slate-900">Atitude</span> {data.eem_multimodal_estruturado.atitude}.{' '}
+                  <span className="font-bold text-slate-900">Consciência</span> {data.eem_multimodal_estruturado.consciencia}.{' '}
+                  <span className="font-bold text-slate-900">Orientação</span> {data.eem_multimodal_estruturado.orientacao}.{' '}
+                  <span className="font-bold text-slate-900">Atenção e memória</span> {data.eem_multimodal_estruturado.atencao_memoria}.{' '}
+                  <span className="font-bold text-slate-900">Linguagem</span> {data.eem_multimodal_estruturado.linguagem}.{' '}
+                  <span className="font-bold text-slate-900">Humor e afeto</span> {data.eem_multimodal_estruturado.humor_afeto}.{' '}
+                  <span className="font-bold text-slate-900">Pensamento</span> {data.eem_multimodal_estruturado.pensamento}.{' '}
+                  <span className="font-bold text-slate-900">Sensopercepção</span> {data.eem_multimodal_estruturado.sensopercepcao}.{' '}
+                  <span className="font-bold text-slate-900">Juízo crítico e insight</span> {data.eem_multimodal_estruturado.juizo_insight}.{' '}
+                  <span className="font-bold text-slate-900">Cognitivo global</span> {data.eem_multimodal_estruturado.cognitivo_global}.
                 </div>
 
-                <div className="mt-6">
+                <div className="mt-6 mb-8">
                    <span className="font-bold text-slate-900">HD: </span>
                    <span className="text-slate-800">
                      {data.diagnosticos_sugeridos.map(d => `${d.hipotese} (${d.cid10_sugerido})`).join(", ") || "Não informado."}
@@ -587,14 +577,6 @@ Sinais de alerta: ${alerts || "Nenhum sinal de alerta imediato."}`;
 
                 {renderSection("Conduta", data.anamnese_estruturada.conduta_terapeutica)}
 
-                <div className="mt-4">
-                  <span className="font-bold text-slate-900">Sinais de alerta: </span>
-                  <span className="text-red-700">
-                    {data.sinais_alerta_multimodais.length > 0 
-                      ? data.sinais_alerta_multimodais.map(s => `${s.tipo} (${s.descricao})`).join("; ") 
-                      : "Nenhum sinal de alerta imediato identificado."}
-                  </span>
-                </div>
               </div>
             </div>
           </div>
