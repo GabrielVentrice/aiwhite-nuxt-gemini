@@ -18,6 +18,22 @@ const anamneseSchema: Schema = {
       },
       required: ["data_hora", "resumo_tecnico"],
     },
+    // Novo Schema para Síntese Multimodal (Cruzamento)
+    sintese_multimodal: {
+      type: Type.OBJECT,
+      properties: {
+        concordancia_modalidades: { type: Type.STRING, enum: ["ALTA", "MEDIA", "BAIXA"] },
+        incongruencias_detectadas: { 
+          type: Type.ARRAY, 
+          items: { type: Type.STRING },
+          description: "Lista de contradições entre o que é falado (texto) e o que é visto/ouvido (vídeo/áudio)"
+        },
+        padrao_comportamental_global: { type: Type.STRING, description: "Classificação fenomênica global" },
+        insight_clinico_integrado: { type: Type.STRING, description: "Conclusão sofisticada cruzando todas as fontes de dados" },
+        nivel_complexidade_caso: { type: Type.STRING, enum: ["BAIXO", "MEDIO", "ALTO"] },
+      },
+      required: ["concordancia_modalidades", "insight_clinico_integrado", "padrao_comportamental_global", "nivel_complexidade_caso"],
+    },
     anamnese_estruturada: {
       type: Type.OBJECT,
       properties: {
@@ -29,6 +45,18 @@ const anamneseSchema: Schema = {
         texto_completo_formatado: { type: Type.STRING },
       },
       required: ["queixa_principal", "hda", "texto_completo_formatado"],
+    },
+    analise_psicoacustica: {
+      type: Type.OBJECT,
+      properties: {
+        tom_emocional: { type: Type.STRING, description: "Ex: Ansioso, Triste, Irritado, Plano" },
+        ritmo_velocidade: { type: Type.STRING, description: "Ex: Taquilalia, Bradilalia, Eucomunicativo" },
+        prosodia_entonacao: { type: Type.STRING, description: "Ex: Monotônica, Disprosodia, Rica" },
+        fluencia_articulacao: { type: Type.STRING, description: "Ex: Gagueira, Disartria, Fluente" },
+        latencia_resposta: { type: Type.STRING, description: "Ex: Latência Aumentada, Resposta Imediata" },
+        observacao_clinica: { type: Type.STRING, description: "Síntese dos achados vocais" },
+      },
+      required: ["tom_emocional", "ritmo_velocidade", "prosodia_entonacao", "fluencia_articulacao", "latencia_resposta"],
     },
     eem_multimodal_estruturado: {
       type: Type.OBJECT,
@@ -84,25 +112,38 @@ const anamneseSchema: Schema = {
       },
     },
   },
-  // Added sinais_alerta_multimodais and documentos_gerados to required to prevent undefined
-  required: ["sessao", "anamnese_estruturada", "eem_multimodal_estruturado", "diagnosticos_sugeridos", "sinais_alerta_multimodais", "documentos_gerados"],
+  required: ["sessao", "sintese_multimodal", "anamnese_estruturada", "analise_psicoacustica", "eem_multimodal_estruturado", "diagnosticos_sugeridos", "sinais_alerta_multimodais", "documentos_gerados"],
 };
 
-export const generateMedicalReport = async (audioBase64: string): Promise<AnamneseResponse> => {
+export const generateMedicalReport = async (mediaBase64: string): Promise<AnamneseResponse> => {
   if (!apiKey) {
     throw new Error("Chave de API do Google não configurada.");
   }
 
   const systemInstruction = `
-  Você é a Psiquê Multimodal AI, uma assistente clínica avançada projetada para auxiliar psiquiatras durante teleconsultas.
+  Você é a Psiquê Multimodal AI, um sistema avançado de IA Médica e Engenharia de Dados Clínicos.
   
-  DIRETRIZES:
-  1. Analise o áudio fornecido. Ele contém dois canais misturados (Médico e Paciente). Tente distinguir pela dinâmica da conversa.
-  2. Identifique incongruências afetivas (tom de voz vs conteúdo).
-  3. Gere rascunhos de documentos apenas se explicitamente citados.
-  4. Status de Rascunho: NUNCA assuma diagnósticos finais.
-  5. Imparcialidade e terminologia técnica (DSM-5-TR, CID-10).
-  6. Alucinação Zero: Não invente dados não citados.
+  INPUT:
+  Você receberá um arquivo de VÍDEO contendo ÁUDIO de uma consulta médica.
+
+  TAREFA 1: DIARIZAÇÃO E ANÁLISE PSICOACÚSTICA (Audio Analysis)
+  - Identifique a voz do PACIENTE.
+  - Analise Latência, Ritmo, Prosódia e Articulação.
+
+  TAREFA 2: ANÁLISE VISUAL (Video Analysis)
+  - Observe Fácies (mímica), Postura, Vestimenta e Higiene.
+  - Detecte sinais de desleixo (Self-neglect) ou excentricidade.
+
+  TAREFA 3: TRANSCRIÇÃO E CONTEÚDO (Text Analysis)
+  - Transcreva e estruture a anamnese (HDA, Queixa).
+  - Identifique o conteúdo do pensamento (delírios, obsessões).
+
+  TAREFA 4: ENGENHARIA DE DADOS E SÍNTESE MULTIMODAL (CRUCIAL - "AI Engineer")
+  - Sua função principal nesta etapa é CRUZAR os dados das Tarefas 1, 2 e 3.
+  - Detecte **DISSONÂNCIA AFETIVA**: O paciente diz "estou feliz" (Texto), mas tem face triste (Vídeo) e voz monótona (Áudio)?
+  - Detecte **REFORÇO SINTOMÁTICO**: O paciente relata ansiedade (Texto) e balança a perna freneticamente (Vídeo) com taquilalia (Áudio)?
+  - Gere o objeto 'sintese_multimodal' com esses insights integrados.
+  - Classifique a 'concordancia_modalidades' e liste 'incongruencias_detectadas'.
   `;
 
   try {
@@ -112,12 +153,12 @@ export const generateMedicalReport = async (audioBase64: string): Promise<Anamne
         parts: [
           {
             inlineData: {
-              mimeType: 'audio/webm', // Assuming MediaRecorder output
-              data: audioBase64
+              mimeType: 'video/webm',
+              data: mediaBase64
             }
           },
           {
-            text: "Analise a gravação desta teleconsulta e gere a anamnese estruturada em JSON."
+            text: "Execute a análise completa. Cruze os dados de Áudio, Vídeo e Texto para gerar a Síntese Multimodal com insights de alto nível."
           }
         ]
       },
@@ -125,7 +166,7 @@ export const generateMedicalReport = async (audioBase64: string): Promise<Anamne
         systemInstruction: systemInstruction,
         responseMimeType: "application/json",
         responseSchema: anamneseSchema,
-        temperature: 0.2, // Low temperature for factual accuracy
+        temperature: 0.2, 
       }
     });
 
@@ -134,9 +175,24 @@ export const generateMedicalReport = async (audioBase64: string): Promise<Anamne
     
     const parsedData = JSON.parse(text) as AnamneseResponse;
 
-    // Runtime safety: Ensure arrays exist even if model returns null/undefined
+    // Runtime safety & Default values
     return {
       ...parsedData,
+      sintese_multimodal: parsedData.sintese_multimodal || {
+        concordancia_modalidades: "MEDIA",
+        incongruencias_detectadas: [],
+        padrao_comportamental_global: "Análise não concluída",
+        insight_clinico_integrado: "Dados insuficientes para síntese cruzada.",
+        nivel_complexidade_caso: "MEDIO"
+      },
+      analise_psicoacustica: parsedData.analise_psicoacustica || {
+        tom_emocional: "Não analisado",
+        ritmo_velocidade: "Não analisado",
+        prosodia_entonacao: "Não analisado",
+        fluencia_articulacao: "Não analisado",
+        latencia_resposta: "Não analisado",
+        observacao_clinica: "Sem dados suficientes"
+      },
       diagnosticos_sugeridos: parsedData.diagnosticos_sugeridos || [],
       sinais_alerta_multimodais: parsedData.sinais_alerta_multimodais || [],
       documentos_gerados: parsedData.documentos_gerados || []
