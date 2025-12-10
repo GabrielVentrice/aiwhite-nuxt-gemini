@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { generateMedicalReport, createCopilotSession } from './services/geminiService';
 import { AnamneseResponse, AppStatus, ChatMessage, UserProfile } from './types';
@@ -760,6 +761,279 @@ const VideoModal = ({ isOpen, onClose }: any) => {
   );
 };
 
+/* --- MODAL INSTITUCIONAL (A EMPRESA) --- */
+const AboutModal = ({ isOpen, onClose }: any) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/90 backdrop-blur-lg animate-fade-in">
+      <button 
+        onClick={onClose} 
+        className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-full"
+      >
+        <X className="w-8 h-8" />
+      </button>
+
+      <div className="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+         <div className="p-8 border-b border-slate-800 bg-gradient-to-r from-slate-900 to-slate-800">
+            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 mb-2">Sobre a WhiteMultimodal AI</h2>
+            <p className="text-slate-400">Restaurando a alma do cuidado em saúde mental.</p>
+         </div>
+         
+         <div className="p-8 overflow-y-auto leading-relaxed text-slate-300 text-lg space-y-6">
+            <p>
+              Fundada em 2025, a empresa nasceu de um encontro improvável entre um médico psiquiatra e um especialista em tecnologia da informação, inicialmente numa relação médico–paciente. Com o tempo, descobriram não apenas afinidade de visão, mas habilidades diferentes e complementares, capazes de gerar uma solução inovadora para a saúde mental.
+            </p>
+            <p>
+              A parceria entre os fundadores mostra que a conexão humana da psiquiatria pode ultrapassar o consultório e se transformar em inovação real. A combinação entre escuta clínica e pensamento tecnológico deu origem a um princípio simples: <span className="text-white font-semibold">quando a relação humana é forte, ela pode gerar transformação.</span>
+            </p>
+            <p>
+              Na época, a pandemia silenciosa de transtornos mentais, o aumento do burnout e a deterioração do vínculo médico-paciente, somados à explosão da telemedicina e das IAs tradicionais, criaram um cenário em que a presença humana se perdeu: consultas rápidas, telas que achatam afetos, médicos ocupados digitando e pacientes que não se sentem realmente ouvidos.
+            </p>
+            <p>
+              Não bastava buscar uma resposta — era preciso uma revolução.
+            </p>
+            <p>
+              A solução não seria evitar a tecnologia, mas recriá-la com um propósito humano, capaz de restaurar exatamente aquilo que ela havia apagado.
+            </p>
+            <div className="bg-slate-800/50 p-6 rounded-xl border-l-4 border-purple-500 my-6">
+              <p className="font-medium text-white italic">
+                "Nossa história começou como consulta.<br/>
+                Transformou-se em parceria.<br/>
+                E hoje se tornou um movimento global para restaurar a alma do cuidado em saúde mental."
+              </p>
+            </div>
+         </div>
+         
+         <div className="p-6 border-t border-slate-800 bg-slate-900 flex justify-end">
+            <button onClick={onClose} className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors font-medium">
+               Fechar
+            </button>
+         </div>
+      </div>
+    </div>
+  );
+};
+
+/* --- MODAL FILOSOFIA --- */
+const PhilosophyModal = ({ isOpen, onClose }: any) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/90 backdrop-blur-lg animate-fade-in">
+      <button 
+        onClick={onClose} 
+        className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-full"
+      >
+        <X className="w-8 h-8" />
+      </button>
+
+      <div className="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+         <div className="p-8 border-b border-slate-800 bg-gradient-to-r from-slate-900 to-slate-800">
+            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 mb-2">Nossa Filosofia</h2>
+            <p className="text-slate-400">Tecnologia que amplifica a empatia.</p>
+         </div>
+         
+         <div className="p-8 overflow-y-auto leading-relaxed text-slate-300 text-lg space-y-6">
+            <p>
+              Diante desse desafio, emerge uma nova e paradoxal filosofia, na qual a tecnologia mais avançada — a inteligência artificial — não serve para substituir, mas para amplificar a empatia. A tese central é que a IA pode restaurar o vínculo humano, redefinindo-o como a métrica principal de sucesso. Esta abordagem inverte a narrativa distópica e propõe um futuro onde a tecnologia remove barreiras em vez de criá-las.
+            </p>
+            <p>
+              Esta nova filosofia se propõe a resolver o problema central da prática clínica moderna: a erosão da conexão humana causada pelas ferramentas que deveriam, ironicamente, nos aproximar.
+            </p>
+            <p>
+              O princípio fundamental desta nova era é articulado em uma afirmação audaciosa e contraintuitiva:
+            </p>
+             <div className="bg-slate-800/50 p-6 rounded-xl border-l-4 border-cyan-500 my-6">
+              <p className="font-medium text-white italic mb-2">
+                "Quanto mais IA, mais humano fica o cuidado."
+              </p>
+              <p className="text-sm text-cyan-400">— Gabriel Capanema</p>
+            </div>
+            <p>
+              Essa revolução tecnológica não veio de engenheiros, big techs ou laboratórios de robótica. Veio de um psiquiatra.
+            </p>
+            <div className="bg-slate-800/50 p-6 rounded-xl border-l-4 border-purple-500 my-6">
+              <p className="font-medium text-white italic mb-2">
+                "Ninguém melhor do que um psiquiatra para ensinar uma IA a cuidar das pessoas."
+              </p>
+              <p className="text-sm text-purple-400">— Tullio Fontana</p>
+            </div>
+            <p>
+              Assim como a medicina, A tecnologia não é um fim em si mesma, mas um meio para uma compreensão mais profunda da experiência humana.
+            </p>
+            <p>
+              Uma filosofia tão contraintuitiva, no entanto, seria mera retórica sem uma execução impecável.
+            </p>
+         </div>
+         
+         <div className="p-6 border-t border-slate-800 bg-slate-900 flex justify-end">
+            <button onClick={onClose} className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors font-medium">
+               Fechar
+            </button>
+         </div>
+      </div>
+    </div>
+  );
+};
+
+/* --- MODAL TECNOLOGIA --- */
+const TechnologyModal = ({ isOpen, onClose }: any) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/90 backdrop-blur-lg animate-fade-in">
+      <button 
+        onClick={onClose} 
+        className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-full"
+      >
+        <X className="w-8 h-8" />
+      </button>
+
+      <div className="w-full max-w-4xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+         <div className="p-8 border-b border-slate-800 bg-gradient-to-r from-slate-900 to-slate-800">
+            <h2 className="text-3xl font-bold text-white mb-2">WhiteMultimodal AI</h2>
+            <p className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 font-semibold">O Primeiro Sistema de Inteligência Clínica que Vê, Ouve e Compreende.</p>
+         </div>
+         
+         <div className="p-8 overflow-y-auto leading-relaxed text-slate-300 space-y-8">
+            <div className="text-center mb-8">
+              <p className="text-xl font-medium text-white">A base, um ecossistema inteligente.</p>
+              <p className="text-slate-400">Cinco IAs, Um Único Propósito</p>
+            </div>
+
+            <div className="grid gap-6">
+              <div className="flex gap-4 p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-cyan-500/50 transition-colors">
+                 <div className="w-10 h-10 bg-cyan-900/30 rounded-lg flex items-center justify-center text-cyan-400 shrink-0 font-bold">1</div>
+                 <div>
+                    <h3 className="text-lg font-bold text-white mb-1">IA de Visão Clínica</h3>
+                    <p className="text-sm text-slate-400">Lê microexpressões faciais, variações afetivas, energia psicomotora e sinais comportamentais sutis que muitas vezes passam despercebidos pelo vídeo comum.</p>
+                 </div>
+              </div>
+
+              <div className="flex gap-4 p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-purple-500/50 transition-colors">
+                 <div className="w-10 h-10 bg-purple-900/30 rounded-lg flex items-center justify-center text-purple-400 shrink-0 font-bold">2</div>
+                 <div>
+                    <h3 className="text-lg font-bold text-white mb-1">IA de Voz e Prosódia</h3>
+                    <p className="text-sm text-slate-400">Analisa ritmo, entonação e tensão vocal — componentes essenciais para a compreensão de quadros de depressão, ansiedade ou mania.</p>
+                 </div>
+              </div>
+
+              <div className="flex gap-4 p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-pink-500/50 transition-colors">
+                 <div className="w-10 h-10 bg-pink-900/30 rounded-lg flex items-center justify-center text-pink-400 shrink-0 font-bold">3</div>
+                 <div>
+                    <h3 className="text-lg font-bold text-white mb-1">IA Semântica e Narrativa Humana</h3>
+                    <p className="text-sm text-slate-400">Compreende o discurso do paciente, identificando padrões, contradições, temas recorrentes e marcadores linguísticos de sofrimento psíquico.</p>
+                 </div>
+              </div>
+
+              <div className="flex gap-4 p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-blue-500/50 transition-colors">
+                 <div className="w-10 h-10 bg-blue-900/30 rounded-lg flex items-center justify-center text-blue-400 shrink-0 font-bold">4</div>
+                 <div>
+                    <h3 className="text-lg font-bold text-white mb-1">IA de Documentação Clínica</h3>
+                    <p className="text-sm text-slate-400">Gera relatórios, prescrições e evoluções de forma automatizada, permitindo que o médico foque 100% no paciente, e não no teclado.</p>
+                 </div>
+              </div>
+
+              <div className="flex gap-4 p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-emerald-500/50 transition-colors">
+                 <div className="w-10 h-10 bg-emerald-900/30 rounded-lg flex items-center justify-center text-emerald-400 shrink-0 font-bold">5</div>
+                 <div>
+                    <h3 className="text-lg font-bold text-white mb-1">IA de Insight e Apoio Decisório</h3>
+                    <p className="text-sm text-slate-400">Integra os sinais multimodais para oferecer uma visão mais ampla, sugerindo perguntas pertinentes e destacando pontos de atenção que merecem investigação.</p>
+                 </div>
+              </div>
+            </div>
+
+            <div className="text-center py-6 border-t border-slate-800 mt-6">
+               <p className="text-white font-semibold mb-4">Nunca um diagnóstico automático. Sempre um apoio inteligente.</p>
+               <p className="text-slate-400 text-sm">
+                 Ao conectar esses pontos, a tecnologia não apenas restaura o que foi perdido, mas cria uma nova capacidade de percepção clínica, com benefícios tangíveis e quantificável para profissionais, pacientes e para o ecossistema de saúde como um todo.
+               </p>
+               <p className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 font-bold text-lg mt-6">
+                 A tecnologia evoluiu. Agora, ela finalmente entende o que é ser humano.
+               </p>
+            </div>
+         </div>
+         
+         <div className="p-6 border-t border-slate-800 bg-slate-900 flex justify-end">
+            <button onClick={onClose} className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors font-medium">
+               Fechar
+            </button>
+         </div>
+      </div>
+    </div>
+  );
+};
+
+/* --- MODAL RESULTADO (NOVO) --- */
+const ResultModal = ({ isOpen, onClose }: any) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/90 backdrop-blur-lg animate-fade-in">
+      <button 
+        onClick={onClose} 
+        className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-full"
+      >
+        <X className="w-8 h-8" />
+      </button>
+
+      <div className="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+         <div className="p-8 border-b border-slate-800 bg-gradient-to-r from-slate-900 to-slate-800">
+            <h2 className="text-3xl font-bold text-white mb-2">O Resultado</h2>
+            <p className="text-slate-400">Para que serve toda essa complexidade?</p>
+         </div>
+         
+         <div className="p-8 overflow-y-auto leading-relaxed text-slate-300 text-lg space-y-6">
+            <p>
+              A resposta redefine o propósito da tecnologia na saúde mental: para que a consulta possa voltar a ser simples. Ao delegar a coleta de dados, a análise de padrões e a burocracia para a IA, o médico finalmente recupera sua capacidade de oferecer o que realmente importa: escuta, presença e vínculo.
+            </p>
+            <p>
+              A WhiteMultimodal AI opera como um Ecossistema de Copilotagem. Lembra-se das tarefas burocráticas que consomem até 60% da consulta?
+            </p>
+            <p>
+              A IA de Documentação Clínica as automatiza, devolvendo esse tempo precioso ao cuidado. É como se o médico tivesse ao seu lado cinco residentes brilhantes e incansáveis, trabalhando silenciosamente para revelar o quadro completo do paciente. O objetivo nunca é o diagnóstico automático, mas sim o apoio inteligente à decisão clínica.
+            </p>
+            
+            <div className="bg-slate-800/50 p-6 rounded-xl border-l-4 border-cyan-500 my-6">
+              <h4 className="font-bold text-white mb-4">Uma nova era no cuidado:</h4>
+              <ul className="space-y-3">
+                  <li className="flex gap-2">
+                    <span className="text-cyan-400">•</span>
+                    <span>O médico não luta mais contra a tela. A tecnologia trabalha para ele, não contra ele.</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-cyan-400">•</span>
+                    <span>A consulta recupera sua profundidade semiótica e analítica. A análise é ampliada, capturando o que antes era perdido.</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-cyan-400">•</span>
+                    <span>O cuidado se torna mais personalizado e empático. Com uma visão completa, o médico pode oferecer um tratamento verdadeiramente individualizado.</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-cyan-400">•</span>
+                    <span>O vínculo humano volta a ser a principal métrica de sucesso. O ser humano retorna, definitivamente, ao centro de tudo.</span>
+                  </li>
+              </ul>
+            </div>
+
+            <div className="text-center pt-4">
+                <p className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 font-bold text-xl">
+                 Faça parte dessa revolução!
+               </p>
+            </div>
+         </div>
+         
+         <div className="p-6 border-t border-slate-800 bg-slate-900 flex justify-end">
+            <button onClick={onClose} className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors font-medium">
+               Fechar
+            </button>
+         </div>
+      </div>
+    </div>
+  );
+};
+
 
 /* --- MODAL DE AUTH COMPLETO (COM DB E RECUPERAÇÃO) --- */
 const AuthModal = ({ isOpen, onClose, defaultMode = 'login', onLoginSuccess }: any) => {
@@ -1122,6 +1396,11 @@ const Dashboard = ({ user, onLogout }: any) => {
 
 /* --- LANDING PAGE --- */
 const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [philosophyOpen, setPhilosophyOpen] = useState(false);
+  const [techOpen, setTechOpen] = useState(false);
+  const [resultOpen, setResultOpen] = useState(false);
+
   return (
     <div className="min-h-screen font-sans text-slate-200 selection:bg-purple-500/30">
       <LiquidBackground />
@@ -1138,11 +1417,10 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
 
           {/* MENU CENTRALIZADO */}
           <div className="hidden lg:flex items-center gap-8">
-            <a href="#history" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">A Empresa</a>
-            <a href="#vision" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Filosofia</a>
-            <a href="#tech" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Tecnologia</a>
-            <a href="#ecosystem" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Ecossistema Multimodal</a>
-            <a href="#pricing" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Resultado</a>
+            <button onClick={() => setAboutOpen(true)} className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer bg-transparent border-none">A Empresa</button>
+            <button onClick={() => setPhilosophyOpen(true)} className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer bg-transparent border-none">Filosofia</button>
+            <button onClick={() => setTechOpen(true)} className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer bg-transparent border-none">Tecnologia</button>
+            <button onClick={() => setResultOpen(true)} className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer bg-transparent border-none">Resultado</button>
           </div>
 
           <div className="flex items-center gap-4">
@@ -1437,6 +1715,18 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
       <footer className="py-12 text-center text-slate-600 text-sm relative z-10 border-t border-white/5">
         <p>&copy; 2025 AI (White Multimodal.</p>
       </footer>
+
+      {/* MODAL INSTITUCIONAL */}
+      <AboutModal isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
+      
+      {/* MODAL FILOSOFIA */}
+      <PhilosophyModal isOpen={philosophyOpen} onClose={() => setPhilosophyOpen(false)} />
+      
+      {/* MODAL TECNOLOGIA */}
+      <TechnologyModal isOpen={techOpen} onClose={() => setTechOpen(false)} />
+
+      {/* MODAL RESULTADO */}
+      <ResultModal isOpen={resultOpen} onClose={() => setResultOpen(false)} />
     </div>
   );
 };
