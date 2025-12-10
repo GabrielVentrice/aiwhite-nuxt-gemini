@@ -1138,10 +1138,11 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
 
           {/* MENU CENTRALIZADO */}
           <div className="hidden lg:flex items-center gap-8">
+            <a href="#history" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">A Empresa</a>
+            <a href="#vision" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Filosofia</a>
             <a href="#tech" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Tecnologia</a>
-            <a href="#history" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">História</a>
-            <a href="#vision" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Visão</a>
-            <a href="#ecosystem" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Ecossistema</a>
+            <a href="#ecosystem" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Ecossistema Multimodal</a>
+            <a href="#pricing" className="text-sm font-medium text-slate-400 hover:text-white transition-colors cursor-pointer">Resultado</a>
           </div>
 
           <div className="flex items-center gap-4">
@@ -1344,7 +1345,7 @@ const LandingPage = ({ onOpenAuth, onOpenVideo }: any) => {
       </section>
 
       {/* --- SEÇÃO: PRICING (ASSINATURA) --- */}
-      <section className="py-24 px-6 relative z-10 bg-slate-900/30 border-y border-white/5">
+      <section id="pricing" className="py-24 px-6 relative z-10 bg-slate-900/30 border-y border-white/5">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold text-white mb-4">Escolha o plano ideal para a sua carreira</h2>
