@@ -15,7 +15,7 @@
             <Brain class="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 class="text-xl font-bold text-white">White Multimodal AI</h1>
+            <h1 class="text-xl font-bold text-white">WhiteMind.ai</h1>
             <p class="text-xs text-slate-400">Inteligência Clínica Psiquiátrica</p>
           </div>
         </div>

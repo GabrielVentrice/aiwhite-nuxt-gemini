@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2">
           <Brain class="w-8 h-8 text-transparent bg-clip-text bg-gradient-to-tr from-cyan-400 to-purple-500" />
           <span class="text-2xl font-bold tracking-tight">
-            <span class="text-white">AI</span> <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">(White Multimodal</span>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">WhiteMind.ai</span>
           </span>
         </div>
 
@@ -46,7 +46,7 @@
       </p>
         
       <p class="text-lg text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-        Atualmente, o médico escreve mais e ouve menos. A AI (White Multimodal é a ponte entre a empatia e a engenharia, devolvendo o seu tempo de estar com o paciente.
+        Atualmente, o médico escreve mais e ouve menos. A WhiteMind.ai é a ponte entre a empatia e a engenharia, devolvendo o seu tempo de estar com o paciente.
       </p>
 
       <div class="flex flex-col md:flex-row items-center justify-center gap-4">
@@ -83,13 +83,13 @@
       </div>
     </section>
 
-    <!-- SEÇÃO: O ECOSSISTEMA WHITE MULTIMODAL (VISUAL FLOWCHARTS) -->
+    <!-- SEÇÃO: O ECOSSISTEMA WHITEMIND.AI (VISUAL FLOWCHARTS) -->
     <section id="ecosystem" class="py-24 px-6 relative z-10 border-t border-white/5 bg-slate-900">
       <div class="max-w-6xl mx-auto">
         <div class="text-center mb-20">
           <h2 class="text-4xl md:text-5xl font-bold text-white mb-6">Ver e ouvir o que a tela esconde.</h2>
           <p class="text-slate-400 max-w-2xl mx-auto text-lg">
-            A AI (White Multimodal usa uma arquitetura multimodal que analisa sinais para gerar um rascunho estruturado do Exame do Estado Mental.
+            A WhiteMind.ai usa uma arquitetura multimodal que analisa sinais para gerar um rascunho estruturado do Exame do Estado Mental.
           </p>
         </div>
 
@@ -308,7 +308,7 @@
     </section>
 
     <footer class="py-12 text-center text-slate-600 text-sm relative z-10 border-t border-white/5">
-      <p>&copy; 2025 AI (White Multimodal.</p>
+      <p>&copy; 2025 WhiteMind.ai.</p>
     </footer>
 
     <!-- MODALS -->

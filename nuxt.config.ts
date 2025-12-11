@@ -18,7 +18,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'AI (White Multimodal',
+      title: 'WhiteMind.ai',
       htmlAttrs: {
         lang: 'pt-BR'
       },

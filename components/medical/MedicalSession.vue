@@ -20,7 +20,7 @@
        
        <!-- HEADER -->
        <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-8 text-center tracking-tight">
-         Seja bem-vindo à AI <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">(White Multimodal</span>
+         Seja bem-vindo à <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-500">WhiteMind.ai</span>
        </h1>
        
        <!-- MODE SELECTOR -->

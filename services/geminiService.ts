@@ -142,7 +142,7 @@ export const generateMedicalReport = async (mediaBase64: string): Promise<Anamne
   if (!apiKey) throw new Error("Chave de API do Google não configurada.");
 
   const systemInstruction = `
-  Você é a AI (White Multimodal. Sua tarefa é analisar o vídeo/áudio da consulta e gerar um Prontuário Médico Psiquiátrico rigorosamente estruturado.
+  Você é a WhiteMind.ai. Sua tarefa é analisar o vídeo/áudio da consulta e gerar um Prontuário Médico Psiquiátrico rigorosamente estruturado.
 
   ### DIRETRIZES DE CONTEÚDO (Preencha com "Não informado" se ausente):
 
