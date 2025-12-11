@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen font-sans text-slate-200 selection:bg-purple-500/30">
+  <div class="antialiased text-slate-200 selection:bg-cyan-500/30 selection:text-cyan-200 bg-slate-950 min-h-screen flex flex-col relative overflow-hidden">
     <LiquidBackground />
     <NuxtPage />
   </div>
@@ -8,7 +8,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
-import LiquidBackground from '~/components/ui/LiquidBackground.vue'
 
 const authStore = useAuthStore()
 
@@ -16,7 +15,4 @@ const authStore = useAuthStore()
 onMounted(() => {
   authStore.initAuth()
 })
-
-// Import global styles
-import '@/assets/css/main.css'
 </script>

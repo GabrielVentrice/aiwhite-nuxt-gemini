@@ -1,18 +1,36 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15',
+
 
   devtools: { enabled: true },
 
   modules: [
     '@nuxtjs/tailwindcss',
     '@pinia/nuxt',
-    '@vueuse/nuxt'
+    '@vueuse/nuxt',
+    '@nuxtjs/supabase'
   ],
+
+
+
+
+  supabase: {
+    redirect: false,
+    redirectOptions: {
+      login: '/',
+      callback: '/confirm',
+      exclude: ['/']
+    }
+  },
 
   runtimeConfig: {
     public: {
-      geminiApiKey: process.env.GEMINI_API_KEY || ''
+      geminiApiKey: process.env.GEMINI_API_KEY || '',
+      betaMode: true,
+      inviteQuota: 2,
+      inviteExpireDays: 30,
+      inviteRewardThreshold: 2,
+      inviteRewardAmount: 2
     }
   },
 

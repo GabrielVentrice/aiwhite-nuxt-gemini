@@ -14,11 +14,10 @@
         <span v-else>Digite seu e-mail para redefinir o acesso.</span>
       </p>
 
-      <!-- Test Credentials Hint -->
-      <div v-if="currentMode === 'login'" class="bg-cyan-500/10 border border-cyan-500/30 rounded-lg p-3 mb-4">
-        <p class="text-xs text-cyan-300 font-semibold mb-1">🧪 Credenciais de Teste:</p>
-        <p class="text-xs text-cyan-200/80 font-mono">E-mail: admin@test.com</p>
-        <p class="text-xs text-cyan-200/80 font-mono">Senha: admin123</p>
+      <!-- Beta Access Info -->
+      <div v-if="currentMode === 'register'" class="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3 mb-4">
+        <p class="text-xs text-purple-300 font-semibold mb-1">🎟️ Acesso Beta Fechado</p>
+        <p class="text-xs text-purple-200/80">Você precisa de um código de convite para criar sua conta.</p>
       </div>
 
       <div v-if="error" class="bg-red-500/10 border border-red-500/50 text-red-200 p-3 rounded-lg mb-4 text-sm text-center">
@@ -86,6 +85,26 @@
             </select>
             <ChevronRight class="w-4 h-4 text-slate-500 absolute right-3 top-1/2 transform -translate-y-1/2 rotate-90 pointer-events-none" />
           </div>
+        </div>
+        
+        <!-- Código de Convite (Apenas Registro) -->
+        <div v-if="currentMode === 'register'">
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Código de Convite Beta</label>
+          <div class="relative">
+            <input 
+              v-model="inviteCode"
+              type="text" 
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 pl-10 text-white focus:border-purple-500 focus:outline-none transition-colors uppercase"
+              placeholder="ABCD1234"
+              maxlength="8"
+              required
+              @input="inviteCode = inviteCode.toUpperCase()"
+            />
+            <Key class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Você precisa de um convite para participar do beta fechado.
+          </p>
         </div>
         
         <!-- E-mail -->
@@ -163,8 +182,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Mail, Lock, ChevronRight } from 'lucide-vue-next'
-import { useAuthStore } from '~/stores/auth'
+import { Mail, Lock, ChevronRight, Key } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 
 const props = defineProps<{
@@ -177,8 +195,9 @@ const emit = defineEmits<{
   loginSuccess: []
 }>()
 
-const authStore = useAuthStore()
 const router = useRouter()
+const supabase = useSupabaseClient()
+const { validateInvite, useInviteCode } = useInvites()
 
 const currentMode = ref(props.defaultMode || 'login')
 const email = ref('')
@@ -187,15 +206,24 @@ const name = ref('')
 const crm = ref('')
 const rqe = ref('')
 const specialty = ref('')
+const inviteCode = ref('')
 const error = ref('')
 const successMsg = ref('')
 const loading = ref(false)
 
-// Reset mode when modal opens/closes or defaultMode changes
+// Reset form when modal opens/closes or defaultMode changes
 watch(() => [props.defaultMode, props.isOpen], () => {
   currentMode.value = props.defaultMode || 'login'
   error.value = ''
   successMsg.value = ''
+  // Reset form fields
+  email.value = ''
+  password.value = ''
+  name.value = ''
+  crm.value = ''
+  rqe.value = ''
+  specialty.value = ''
+  inviteCode.value = ''
 })
 
 const handleAuth = async () => {
@@ -204,48 +232,99 @@ const handleAuth = async () => {
   successMsg.value = ''
 
   try {
+    // RECUPERAÇÃO DE SENHA
     if (currentMode.value === 'forgot') {
-      // Simulação de recuperação de senha
-      await new Promise(resolve => setTimeout(resolve, 800))
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.value, {
+        redirectTo: `${window.location.origin}/reset-password`
+      })
+      
+      if (resetError) throw resetError
+      
       successMsg.value = 'Link de recuperação enviado para o seu e-mail.'
       loading.value = false
       return
     }
 
+    // REGISTRO COM CONVITE
     if (currentMode.value === 'register') {
+      // Validações
       if (password.value.length < 6) {
         throw new Error('A senha deve ter pelo menos 6 caracteres.')
       }
-      if (!crm.value || !specialty.value) {
+      if (!crm.value || !specialty.value || !inviteCode.value) {
         throw new Error('Preencha todos os campos obrigatórios.')
       }
-      // Aqui você implementaria a lógica real de registro
-      // Por enquanto, aceita qualquer registro
-      await new Promise(resolve => setTimeout(resolve, 800))
-      emit('loginSuccess')
-      emit('close')
-      return
-    }
-
-    // LOGIN HARDCODED PARA TESTES
-    if (currentMode.value === 'login') {
-      await new Promise(resolve => setTimeout(resolve, 800))
       
-      const success = authStore.login(email.value, password.value)
+      // Validar código de convite
+      const invite = await validateInvite(inviteCode.value)
+      if (!invite) {
+        throw new Error('Código de convite inválido ou expirado.')
+      }
       
-      if (success) {
-        // Login bem-sucedido
+      // Criar usuário no Supabase Auth
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: email.value,
+        password: password.value,
+        options: {
+          data: {
+            display_name: name.value,
+            crm: crm.value,
+            rqe: rqe.value,
+            specialty: specialty.value
+          }
+        }
+      })
+      
+      if (signUpError) throw signUpError
+      if (!authData.user) throw new Error('Erro ao criar usuário')
+      
+      // Criar perfil na tabela profiles
+      const { error: profileError } = await supabase.from('profiles').insert({
+        id: authData.user.id,
+        email: email.value,
+        display_name: name.value,
+        crm: crm.value,
+        rqe: rqe.value || '',
+        specialty: specialty.value,
+        subscription_status: 'beta'
+      })
+      
+      if (profileError) throw profileError
+      
+      // Marcar convite como usado
+      await useInviteCode(inviteCode.value, authData.user.id)
+      
+      successMsg.value = 'Conta criada com sucesso! Verifique seu e-mail para confirmar.'
+      
+      // Aguardar 2s e fazer login automático
+      setTimeout(() => {
         emit('loginSuccess')
         emit('close')
         router.push('/dashboard')
-        return
-      } else {
-        throw new Error('E-mail ou senha incorretos. Use: admin@test.com / admin123')
-      }
+      }, 2000)
+      
+      return
+    }
+
+    // LOGIN
+    if (currentMode.value === 'login') {
+      const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.value,
+        password: password.value
+      })
+      
+      if (signInError) throw signInError
+      if (!authData.user) throw new Error('Erro ao fazer login')
+      
+      // Login bem-sucedido
+      emit('loginSuccess')
+      emit('close')
+      router.push('/dashboard')
+      return
     }
 
   } catch (err: any) {
-    console.error(err)
+    console.error('Erro de autenticação:', err)
     error.value = err.message || 'Ocorreu um erro. Verifique seus dados.'
   } finally {
     loading.value = false
