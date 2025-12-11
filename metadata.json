@@ -1,9 +1,0 @@
-{
-  "name": "1. AI (White Multimodal",
-  "description": "Plataforma de Biomarcadores Digitais baseada em IA para telemedicina. Captura áudio do navegador e microfone, processa via Gemini 2.5 Flash e gera anamnese estruturada.",
-  "requestFramePermissions": [
-    "microphone",
-    "display-capture",
-    "camera"
-  ]
-}
