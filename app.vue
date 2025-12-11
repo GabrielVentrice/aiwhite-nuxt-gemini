@@ -190,4 +190,7 @@ const features = [
     description: 'Dados criptografados e conformidade com LGPD e regulamentações médicas.'
   }
 ]
+
+// Import global styles
+import '@/assets/css/main.css'
 </script>
