@@ -21,10 +21,10 @@
         </div>
 
         <div class="flex items-center gap-4">
-          <button class="text-sm font-medium text-slate-300 hover:text-white transition-colors">
+          <button @click="openAuth('login')" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">
             Entrar
           </button>
-          <button class="hidden md:block px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-all border border-white/5">
+          <button @click="openAuth('register')" class="hidden md:block px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-all border border-white/5">
             Criar Conta
           </button>
         </div>
@@ -52,7 +52,7 @@
       </p>
 
       <div class="flex flex-col md:flex-row items-center justify-center gap-4">
-        <PrimaryButton>
+        <PrimaryButton @click="openAuth('register')">
           Testar o Futuro Agora
         </PrimaryButton>
         <button 
@@ -280,7 +280,7 @@
               <li class="flex gap-3"><Check class="w-5 h-5 text-purple-400" /> Insights avançados de biomarcadores</li>
               <li class="flex gap-3"><Check class="w-5 h-5 text-purple-400" /> Suporte prioritário 24/7</li>
             </ul>
-            <PrimaryButton class="w-full">
+            <PrimaryButton @click="openAuth('register')" class="w-full">
               Testar 7 Dias Grátis
             </PrimaryButton>
           </div>
@@ -299,7 +299,7 @@
           Utilize a plataforma por <strong>7 dias grátis</strong>. Cancele quando quiser.
         </p>
         <div class="flex justify-center">
-          <PrimaryButton>
+          <PrimaryButton @click="openAuth('register')">
             Quero Acessar Agora
           </PrimaryButton>
         </div>
@@ -319,6 +319,7 @@
     <TechnologyModal :is-open="techOpen" @close="techOpen = false" />
     <ResultModal :is-open="resultOpen" @close="resultOpen = false" />
     <VideoModal :is-open="isVideoOpen" @close="isVideoOpen = false" />
+    <AuthModal :is-open="authOpen" :default-mode="authMode" @close="authOpen = false" @login-success="handleLoginSuccess" />
   </div>
 </template>
 
@@ -338,11 +339,33 @@ import {
   Lock
 } from 'lucide-vue-next'
 
+// Import components
+import LiquidBackground from '~/components/ui/LiquidBackground.vue'
+import PrimaryButton from '~/components/ui/PrimaryButton.vue'
+import AboutModal from '~/components/modals/AboutModal.vue'
+import PhilosophyModal from '~/components/modals/PhilosophyModal.vue'
+import TechnologyModal from '~/components/modals/TechnologyModal.vue'
+import ResultModal from '~/components/modals/ResultModal.vue'
+import VideoModal from '~/components/modals/VideoModal.vue'
+import AuthModal from '~/components/modals/AuthModal.vue'
+
 const isVideoOpen = ref(false)
 const aboutOpen = ref(false)
 const philosophyOpen = ref(false)
 const techOpen = ref(false)
 const resultOpen = ref(false)
+const authOpen = ref(false)
+const authMode = ref<'login' | 'register' | 'forgot'>('login')
+
+const openAuth = (mode: 'login' | 'register' | 'forgot') => {
+  authMode.value = mode
+  authOpen.value = true
+}
+
+const handleLoginSuccess = () => {
+  console.log('Login successful!')
+  // Aqui você pode adicionar lógica de redirecionamento ou atualização de estado
+}
 
 // Import global styles
 import '@/assets/css/main.css'
