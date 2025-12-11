@@ -14,6 +14,13 @@
         <span v-else>Digite seu e-mail para redefinir o acesso.</span>
       </p>
 
+      <!-- Test Credentials Hint -->
+      <div v-if="currentMode === 'login'" class="bg-cyan-500/10 border border-cyan-500/30 rounded-lg p-3 mb-4">
+        <p class="text-xs text-cyan-300 font-semibold mb-1">🧪 Credenciais de Teste:</p>
+        <p class="text-xs text-cyan-200/80 font-mono">E-mail: admin@test.com</p>
+        <p class="text-xs text-cyan-200/80 font-mono">Senha: admin123</p>
+      </div>
+
       <div v-if="error" class="bg-red-500/10 border border-red-500/50 text-red-200 p-3 rounded-lg mb-4 text-sm text-center">
         {{ error }}
       </div>
@@ -157,6 +164,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { Mail, Lock, ChevronRight } from 'lucide-vue-next'
+import { useAuthStore } from '~/stores/auth'
+import { useRouter } from 'vue-router'
 
 const props = defineProps<{
   isOpen: boolean
@@ -167,6 +176,9 @@ const emit = defineEmits<{
   close: []
   loginSuccess: []
 }>()
+
+const authStore = useAuthStore()
+const router = useRouter()
 
 const currentMode = ref(props.defaultMode || 'login')
 const email = ref('')
@@ -208,12 +220,29 @@ const handleAuth = async () => {
         throw new Error('Preencha todos os campos obrigatórios.')
       }
       // Aqui você implementaria a lógica real de registro
+      // Por enquanto, aceita qualquer registro
+      await new Promise(resolve => setTimeout(resolve, 800))
+      emit('loginSuccess')
+      emit('close')
+      return
     }
 
-    // Simulação de sucesso
-    await new Promise(resolve => setTimeout(resolve, 800))
-    emit('loginSuccess')
-    emit('close')
+    // LOGIN HARDCODED PARA TESTES
+    if (currentMode.value === 'login') {
+      await new Promise(resolve => setTimeout(resolve, 800))
+      
+      const success = authStore.login(email.value, password.value)
+      
+      if (success) {
+        // Login bem-sucedido
+        emit('loginSuccess')
+        emit('close')
+        router.push('/dashboard')
+        return
+      } else {
+        throw new Error('E-mail ou senha incorretos. Use: admin@test.com / admin123')
+      }
+    }
 
   } catch (err: any) {
     console.error(err)
